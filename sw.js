@@ -1,0 +1,100 @@
+// Sunset Flight: lets the game work offline once it's been opened.
+//
+// IMPORTANT: when you upload changed files to GitHub, change VERSION below
+// (e.g. 'sunset-flight-v2') so every phone and PC throws away its old copy.
+const VERSION = 'sunset-flight-v1';
+
+// every file the game needs, saved when the game is first opened
+const FILES = [
+  "./",
+  "index.html",
+  "manifest.json",
+  "fonts/pixelify-sans-latin-400-normal.woff2",
+  "fonts/pixelify-sans-latin-700-normal.woff2",
+  "icons/apple-touch-icon.png",
+  "icons/favicon-32.png",
+  "icons/favicon-64.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
+  "sprites/Collie.png",
+  "sprites/DairyCow.png",
+  "sprites/Dragon.png",
+  "sprites/Fox.png",
+  "sprites/Giraffe.png",
+  "sprites/Goat.png",
+  "sprites/HighlandCow.png",
+  "sprites/Horse.png",
+  "sprites/Macaw.png",
+  "sprites/Panda.png",
+  "sprites/Pig.png",
+  "sprites/Tabby.png",
+  "sprites/Unicorn.png",
+  "sprites/gold/Gold_Collie.png",
+  "sprites/gold/Gold_DairyCow.png",
+  "sprites/gold/Gold_Dragon.png",
+  "sprites/gold/Gold_Fox.png",
+  "sprites/gold/Gold_Giraffe.png",
+  "sprites/gold/Gold_Goat.png",
+  "sprites/gold/Gold_HighlandCow.png",
+  "sprites/gold/Gold_Horse.png",
+  "sprites/gold/Gold_Macaw.png",
+  "sprites/gold/Gold_Panda.png",
+  "sprites/gold/Gold_Pig.png",
+  "sprites/gold/Gold_Tabby.png",
+  "sprites/gold/Gold_Unicorn.png",
+  "worlds/Reef/Reef_Background.png",
+  "worlds/Reef/Reef_Floor.png",
+  "worlds/Reef/Reef_Lower.png",
+  "worlds/Reef/Reef_Upper.png",
+  "worlds/Aurora/Aurora_Background.png",
+  "worlds/Aurora/Aurora_Floor.png",
+  "worlds/Aurora/Aurora_Lower.png",
+  "worlds/Aurora/Aurora_Upper.png",
+  "worlds/Space/Space_Background.png",
+  "worlds/Space/Space_Floor.png",
+  "worlds/Space/Space_Lower.png",
+  "worlds/Space/Space_Upper.png"
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(VERSION)
+      // save each file on its own, so one missing file can't stop the rest
+      .then(cache => Promise.all(FILES.map(f => cache.add(f).catch(() => console.warn('Could not save for offline:', f)))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))   // remove old versions
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+
+  // the page itself: get the newest when online, use the saved copy when offline
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; })
+        .catch(() => caches.match(req).then(r => r || caches.match('index.html')))
+    );
+    return;
+  }
+
+  // pictures, fonts etc: use the saved copy straight away, refresh it in the background
+  event.respondWith(
+    caches.match(req).then(cached => {
+      const fresh = fetch(req)
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
+        .catch(() => cached);
+      return cached || fresh;
+    })
+  );
+});
