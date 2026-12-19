@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sunset Flight</title>
-<meta name="claude:search" content="A flappy-style arcade game with a pixel-art sunset scene of mossy stone pillars, mountains, pine forest and drifting clouds. The start menu lets the player pick one of thirteen winged animal characters, then tapping, clicking or pressing Space makes the character flap upward against gravity while the world scrolls past with parallax. Touching a pillar or the ground ends the run with a flash and a game over screen that leads back to the menu. There are thirteen gold versions of the characters that are unlocked by spending collected coins. An admin code box on the menu can unlock every character. Each pillar passed scores a point with a ding sound, every second pillar has a spinning coin to collect, and the best score and coin total are saved and shown on the game over screen and the menu. A run can be paused and saved mid-flight, and resuming gives a 3-2-1 countdown. It can be installed as an app on phones and PCs and works offline. Every 30 points the scene fades into a new world: a coral reef, a polar night with aurora, and an orbital moonscape.">
+<meta name="claude:search" content="A flappy-style pixel-art arcade game where a winged animal flaps through gaps between pillars while the world scrolls past, through a sunset, a coral reef, a polar night and an orbital moonscape. Players pick from classic, gold, diamond and rainbow versions of thirteen animals, buying the shiny ones with coins collected in flight; shiny animals leave a glowing trail and Highland Cows multiply the coins they collect. It has accounts with high score and coin leaderboards, original chiptune music, a settings screen with volume, dyslexia-friendly and clearer fonts, bigger text, colour blind and high contrast modes, and it installs as an app that works offline.">
 <!-- installable app: name, icons and colours for phones and PCs -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2e2260">
@@ -15,10 +15,26 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+  // apply saved text, colour and motion settings straight away
+  try {
+    var d = document.documentElement, ls = localStorage, v = ls.getItem('sunsetFlight.font'), m = ls.getItem('sunsetFlight.calm');
+    if (v === 'clear' || v === 'dyslexic') d.classList.add('font-' + v);
+    if (ls.getItem('sunsetFlight.bigText') === '1') d.classList.add('text-big');
+    v = ls.getItem('sunsetFlight.colour');
+    if (v === 'protan' || v === 'deutan' || v === 'tritan') d.classList.add('cvd-' + v);
+    if (m === '1' || (m === null && matchMedia('(prefers-reduced-motion: reduce)').matches)) d.classList.add('calm');
+  } catch (e) {}
+</script>
 <style>
-  /* the pixel font is bundled in fonts/ so the game works offline */
+  /* all fonts are bundled in fonts/ so the game works offline */
   @font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/pixelify-sans-latin-400-normal.woff2') format('woff2'); }
   @font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/pixelify-sans-latin-700-normal.woff2') format('woff2'); }
+  /* easier-to-read fonts for the Settings (only downloaded when used) */
+  @font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Atkinson Hyperlegible'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'OpenDyslexic'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/opendyslexic-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'OpenDyslexic'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/opendyslexic-latin-700-normal.woff2') format('woff2'); }
   :root { --night: #1b1430; --indigo: #2e2260; --plum: #4a2d78; --pink: #d2588a; --peach: #ffae5a; --sun: #ffd77a; --cream: #fff2d8; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--indigo); overscroll-behavior: none; }
   body { font-family: 'Pixelify Sans', system-ui, sans-serif; color: var(--cream);
@@ -28,10 +44,26 @@
   button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
   button:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
   [hidden] { display: none !important; }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  /* Settings: font, text size, less motion, colour blind modes */
+  html.font-clear body { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; }
+  html.font-dyslexic body { font-family: 'OpenDyslexic', system-ui, sans-serif; }
+  html.text-big { --ts: 1.2; }
+  /* OpenDyslexic's letters are much wider and taller than the pixel font's, so it's set a little smaller to take the same space */
+  html.font-dyslexic { --ts: 0.88; }
+  html.font-dyslexic.text-big { --ts: 1.05; }
+  html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
+  html.cvd-protan .stage, html.cvd-protan .tile { filter: url(#cvd-protan); }
+  html.cvd-deutan .stage, html.cvd-deutan .tile { filter: url(#cvd-deutan); }
+  html.cvd-tritan .stage, html.cvd-tritan .tile { filter: url(#cvd-tritan); }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- colour blind modes for the character pictures in the menu (the game itself is recoloured in code) -->
+  <filter id="cvd-protan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0.4789 0.4769 0.0442 0 0  0.5973 -0.6887 1.0914 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-deutan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0.1628 0.7250 0.1122 0 0  0.4547 -0.6454 1.1907 0 0  0 0 0 1 0"/></filter>
+  <filter id="cvd-tritan" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.0731 -0.5415 0.4684 0 0  0.0624 1.5704 -0.6328 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
+</svg>
 <canvas id="game"></canvas>
 
 <!-- ===================== MENU ===================== -->
@@ -46,8 +78,8 @@
   .arrow { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; background: var(--plum); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
   .arrow svg { width: 18px; height: 22px; fill: var(--cream); }
   .arrow:active, .play:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--night); }
-  .name { margin: 2px 0 14px; font-size: 24px; font-weight: 700; }
-  .best { margin: -2px 0 8px; font-size: 20px; font-weight: 700; color: var(--peach); display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+  .name { margin: 2px 0 14px; font-size: calc(24px * var(--ts, 1)); font-weight: 700; }
+  .best { margin: -2px 0 8px; font-size: calc(20px * var(--ts, 1)); font-weight: 700; color: var(--peach); display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
   .coin-icon svg { width: 1em; height: 1em; vertical-align: -0.14em; margin-right: .25em; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; margin: 0 0 22px; }
   .tile { aspect-ratio: 1; padding: 4px; background: var(--plum); border: 3px solid var(--night); }
@@ -55,46 +87,71 @@
   .tile[aria-selected="true"] { background: var(--pink); border-color: var(--sun); }
   .play { padding: 10px 56px; font-size: 30px; font-weight: 700; color: var(--night); background: var(--peach); border: 4px solid var(--night); box-shadow: 0 6px 0 var(--night); }
   .play:hover { background: var(--sun); }
-  .hint { margin: 16px 0 0; font-size: 14px; opacity: .75; }
+  .hint { margin: 16px 0 0; font-size: calc(14px * var(--ts, 1)); opacity: .75; }
 
-  /* Classic / Gold tabs and locked gold characters */
-  .tabs { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
-  .tab { min-height: 44px; padding: 6px 18px; font-size: 18px; font-weight: 700; background: var(--plum); border: 3px solid var(--night); opacity: .7; }
+  /* Classic / Gold / Diamond / Rainbow tabs and locked shiny characters */
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
+  html.font-dyslexic .tabs, html.text-big .tabs { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+  .tab { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 44px; padding: 4px 2px; line-height: 1.15; font-size: calc(18px * var(--ts, 1)); font-weight: 700; background: var(--plum); border: 3px solid var(--night); opacity: .7; }
   .tab[aria-selected="true"] { opacity: 1; background: #74378a; border-color: var(--sun); }
-  .tab small { margin-left: 4px; font-size: 14px; font-weight: 400; }
+  .tab small { display: block; font-size: calc(13px * var(--ts, 1)); font-weight: 400; }
+  .tab-gold { color: #ffd23f; }
+  .tab-diamond { color: #a8e6ff; }
+  .tab-rainbow { color: #ffb3f0; }
+  .tab small { color: var(--cream); }
+  /* phones: four tabs in one row */
+  @media (max-width: 480px) {
+    #menu .tabs { gap: 4px; }
+    #menu .tab { padding: 3px 0; border-width: 2px; font-size: calc(14px * var(--ts, 1)); }
+    #menu .tab small { font-size: calc(12px * var(--ts, 1)); }
+  }
+  @media (max-width: 370px) { #menu .tab { font-size: calc(13px * var(--ts, 1)); } }
+  @media (max-height: 560px) and (min-width: 600px) { #menu .tabs { margin-right: 40px; } }
   .tile { position: relative; }
-  .tile.gold { border-color: #b07a12; }
+  .tile.tier-gold { border-color: #b07a12; }
+  .tile.tier-diamond { border-color: #3d8fc4; }
+  .tile.tier-rainbow:not([aria-selected="true"]) { border-image: linear-gradient(135deg, #ff5a5a, #ffb02e, #ffe14a, #4fd16b, #3fa7ff, #b46cff) 1; }
+  .times { position: absolute; top: 2px; right: 2px; padding: 0 4px; font-size: calc(12px * var(--ts, 1)); font-weight: 700; line-height: 1.4; color: var(--night); background: var(--sun); border: 2px solid var(--night); }
+  .perk { position: absolute; top: 4px; right: -4px; padding: 0 6px; font-size: calc(15px * var(--ts, 1)); font-weight: 700; line-height: 1.5; white-space: nowrap; color: var(--night); background: var(--sun); border: 2px solid var(--night); }
   .tile.locked .sprite, .stage.locked .sprite { filter: brightness(.4) saturate(.4); }
-  .price { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--sun); background: rgba(27, 20, 48, .85); }
+  .price { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: calc(13px * var(--ts, 1)); font-weight: 700; line-height: 1.4; color: var(--sun); background: rgba(27, 20, 48, .85); }
   .stage { position: relative; }
   .stage.pop { animation: pop .45s ease-out; }
   .lock { position: absolute; left: 50%; top: 50%; width: 40px; height: 48px; margin: -24px 0 0 -20px; }
   .play.unlock { background: var(--sun); }
   .play:disabled { cursor: not-allowed; background: #8f84a8; transform: none; }
-  .lock-note { margin: 10px 0 0; font-size: 16px; font-weight: 700; color: var(--peach); }
-  .tile-name { display: grid; place-items: center; height: 100%; font-size: 12px; line-height: 1.1; }
+  .lock-note { margin: 10px 0 0; font-size: calc(16px * var(--ts, 1)); font-weight: 700; color: var(--peach); }
+  .menu-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+  .small-btn { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 6px 14px; font-size: calc(17px * var(--ts, 1)); font-weight: 700;
+               background: var(--plum); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
+  .small-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--night); }
+  .small-btn svg { flex: none; width: 18px; height: 18px; }
+  .acct-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile-name { display: grid; place-items: center; height: 100%; font-size: calc(12px * var(--ts, 1)); line-height: 1.1; }
 
   /* admin code */
   .panel { position: relative; }
-  .fs-btn { position: absolute; top: 8px; left: 8px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
-            background: transparent; border: 0; opacity: .6; }
-  .fs-btn:hover, .fs-btn:focus-visible { opacity: 1; }
-  .fs-btn svg { width: 22px; height: 22px; }
+  .corner-left { position: absolute; top: 8px; left: 8px; display: flex; }
+  .fs-btn, .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: transparent; border: 0; opacity: .6; }
+  .fs-btn:hover, .fs-btn:focus-visible, .icon-btn:hover, .icon-btn:focus-visible { opacity: 1; }
+  .fs-btn svg, .icon-btn svg { width: 22px; height: 22px; }
+  .icon-btn .slash { display: none; }
+  .icon-btn[aria-pressed="false"] .slash { display: inline; }
   @media (hover: none) { .fs-btn { display: none; } }   /* phones: the installed app is already full screen */
-  .install { display: block; margin: 14px auto 0; min-height: 44px; padding: 8px 20px; font-size: 18px; font-weight: 700;
+  .install { display: block; margin: 14px auto 0; min-height: 44px; padding: 8px 20px; font-size: calc(18px * var(--ts, 1)); font-weight: 700;
              background: var(--plum); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
   .key-btn { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
              background: transparent; border: 0; opacity: .6; }
   .key-btn:hover, .key-btn:focus-visible { opacity: 1; }
-  .key-btn svg { width: 26px; height: 16px; }
-  .admin-badge { padding: 0 8px; font-size: 14px; line-height: 1.6; color: var(--night); background: var(--sun); border: 2px solid var(--night); }
+  .key-btn svg { width: 24px; height: 24px; }
+  .admin-badge { padding: 0 8px; font-size: calc(14px * var(--ts, 1)); line-height: 1.6; color: var(--night); background: var(--sun); border: 2px solid var(--night); }
 
   /* A character strip is 3 frames side by side: Up, Level, Down */
   .sprite { width: 100%; height: 100%; background-repeat: no-repeat; background-size: 300% 100%; background-position: 50% 0; }
   .sprite.flap, .tile:hover .sprite, .tile[aria-selected="true"] .sprite { animation: flap .4s steps(1) infinite; }
   @keyframes flap { 0% { background-position: 0 0; } 25% { background-position: 50% 0; } 50% { background-position: 100% 0; } 75% { background-position: 50% 0; } }
 
-  .back { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); min-height: 44px; padding: 8px 16px; font-size: 18px; font-weight: 700;
+  .back { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); min-height: 44px; padding: 8px 16px; font-size: calc(18px * var(--ts, 1)); font-weight: 700;
           background: rgba(46, 34, 96, .9); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
 
   @media (hover: none) { .hint { display: none; } }
@@ -108,7 +165,7 @@
     .panel { padding: 12px 16px 16px; }
     .panel h1 { font-size: 30px; margin-bottom: 2px; }
     .stage { width: 96px; height: 96px; }
-    .name { margin-bottom: 8px; font-size: 20px; }
+    .name { margin-bottom: 8px; font-size: calc(20px * var(--ts, 1)); }
     .grid { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); margin-bottom: 14px; }
     .hint { display: none; }
   }
@@ -124,58 +181,265 @@
     .grid { grid-area: grid; margin: 0; }
     .actions { grid-area: play; justify-self: center; }
   }
+  /* short screens: Leaderboard and Account become icon buttons either side of Play */
+  @media (max-width: 480px) and (max-height: 900px), (max-height: 560px) and (min-width: 600px) {
+    .actions { display: grid; grid-template-columns: auto auto auto; grid-template-areas: "board play acct" "note note note" "inst inst inst";
+               justify-content: center; align-items: center; column-gap: 12px; }
+    .menu-row { display: contents; }
+    #play { grid-area: play; padding: 8px 28px; font-size: 26px; }
+    #boardBtn { grid-area: board; }
+    #accountBtn { grid-area: acct; }
+    #lockNote { grid-area: note; }
+    #installBtn { grid-area: inst; }
+    .menu-row .small-btn { width: 50px; height: 50px; padding: 0; justify-content: center; }
+    .menu-row .small-btn svg { width: 24px; height: 24px; }
+    .menu-row .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+  /* the dyslexia font and bigger text need more room: on phones, use the icon buttons too */
+  @media (max-width: 480px) {
+    html.font-dyslexic .actions, html.text-big .actions { display: grid; grid-template-columns: auto auto auto; grid-template-areas: "board play acct" "note note note" "inst inst inst";
+               justify-content: center; align-items: center; column-gap: 12px; }
+    html.font-dyslexic .menu-row, html.text-big .menu-row { display: contents; }
+    html.font-dyslexic #play, html.text-big #play { grid-area: play; padding: 8px 28px; font-size: 26px; }
+    html.font-dyslexic #boardBtn, html.text-big #boardBtn { grid-area: board; }
+    html.font-dyslexic #accountBtn, html.text-big #accountBtn { grid-area: acct; }
+    html.font-dyslexic #lockNote, html.text-big #lockNote { grid-area: note; }
+    html.font-dyslexic #installBtn, html.text-big #installBtn { grid-area: inst; }
+    html.font-dyslexic .menu-row .small-btn, html.text-big .menu-row .small-btn { width: 50px; height: 50px; padding: 0; justify-content: center; }
+    html.font-dyslexic .menu-row .small-btn svg, html.text-big .menu-row .small-btn svg { width: 24px; height: 24px; }
+    html.font-dyslexic .menu-row .btn-label, html.text-big .menu-row .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+  html.font-dyslexic .panel h1, html.font-dyslexic .card h1 { font-size: clamp(22px, 6vw, 42px); }
+  html.font-dyslexic .panel h1 { padding: 0 34px; }
+  html.font-dyslexic .result span { white-space: nowrap; font-size: calc(14px * var(--ts, 1)); }
+  /* compact layouts: keep "Unlock (coin) 300" on one line */
+  @media (max-width: 480px) and (max-height: 900px), (max-height: 560px) and (min-width: 600px) {
+    html #play.unlock { white-space: nowrap; padding: 8px 14px; font-size: 22px; }
+    .lock-note { margin-top: 6px; font-size: calc(15px * var(--ts, 1)); }
+  }
+  @media (max-width: 340px) { html #play.unlock { padding: 8px 8px; font-size: 19px; } }
+  /* phone on its side: smaller tabs, like portrait phones */
+  @media (max-height: 560px) and (min-width: 600px) {
+    #menu .tabs { gap: 4px; }
+    #menu .tab { padding: 3px 0; border-width: 2px; font-size: calc(14px * var(--ts, 1)); }
+    #menu .tab small { font-size: calc(12px * var(--ts, 1)); }
+  }
+  /* short phones (older and smaller ones): a smaller picture and title */
+  @media (max-width: 480px) and (max-height: 680px) {
+    .panel h1 { font-size: 28px; margin-bottom: 2px; }
+    .best { margin-bottom: 4px; font-size: calc(17px * var(--ts, 1)); }
+    .stage { width: 100px; height: 100px; }
+    .name { margin-bottom: 8px; font-size: calc(20px * var(--ts, 1)); }
+    .grid { gap: 5px; margin-bottom: 12px; }
+  }
+  @media (max-width: 480px) and (max-height: 900px) {
+    .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .panel h1 { font-size: clamp(28px, 9.4vw, 36px); }
+  }
 </style>
 <div id="menu" class="menu">
   <div class="panel">
+    <div class="corner-left">
     <button id="fsBtn" class="fs-btn" aria-label="Full screen" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M0 0h4v2H2v2H0zM7 0h4v4H9V2H7zM0 7h2v2h2v2H0zM9 7h2v4H7V9h2z"/></svg></button>
-    <button id="codeBtn" class="key-btn" aria-label="Enter a code"><svg viewBox="0 0 13 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" fill-rule="evenodd" d="M1 1h4v1h1v1h7v2h-1v2h-2V5H9v1H6v1H5v1H1V7H0V2h1zM2 3v2h2V3z"/></svg></button>
+    </div>
+    <button id="settingsBtn" class="key-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M4 0h5v1H4zM1 1h2v1H1zM4 1h5v1H4zM10 1h2v1H10zM1 2h11v1H1zM2 3h9v1H2zM0 4h5v1H0zM8 4h5v1H8zM0 5h4v1H0zM9 5h4v1H9zM0 6h4v1H0zM9 6h4v1H9zM0 7h4v1H0zM9 7h4v1H9zM0 8h5v1H0zM8 8h5v1H8zM2 9h9v1H2zM1 10h11v1H1zM1 11h2v1H1zM4 11h5v1H4zM10 11h2v1H10zM4 12h5v1H4z"/></svg></button>
     <h1>Sunset Flight</h1>
     <p id="menuStats" class="best" hidden><span id="menuBest">Best: 0</span><span><i class="coin-icon"></i><span id="menuCoins">0</span></span><span id="adminBadge" class="admin-badge" hidden>Admin</span></p>
     <div class="picker">
       <button id="prev" class="arrow" aria-label="Previous character"><svg viewBox="0 0 9 11"><path d="M6 0h3v11H6zM3 2h3v7H3zM0 4h3v3H0z"/></svg></button>
-      <div id="stage" class="stage"><div id="preview" class="sprite flap" role="img" aria-label="Unicorn"></div><svg id="lockIcon" class="lock" viewBox="0 0 11 13" shape-rendering="crispEdges" aria-hidden="true" hidden><path fill="#fff2d8" d="M3 0h5v1h1v1h1v4H8V3H7V2H4v1H3v3H1V2h1V1h1z"/><path fill="#fff2d8" d="M0 6h11v7H0z"/><path fill="#1b1430" d="M5 8h1v3H5z"/></svg></div>
+      <div id="stage" class="stage"><div id="preview" class="sprite flap" role="img" aria-label="Unicorn"></div><span id="perk" class="perk" aria-hidden="true" hidden></span><svg id="lockIcon" class="lock" viewBox="0 0 11 13" shape-rendering="crispEdges" aria-hidden="true" hidden><path fill="#fff2d8" d="M3 0h5v1h1v1h1v4H8V3H7V2H4v1H3v3H1V2h1V1h1z"/><path fill="#fff2d8" d="M0 6h11v7H0z"/><path fill="#1b1430" d="M5 8h1v3H5z"/></svg></div>
       <button id="next" class="arrow" aria-label="Next character"><svg viewBox="0 0 9 11"><path d="M0 0h3v11H0zM3 2h3v7H3zM6 4h3v3H6z"/></svg></button>
     </div>
     <p id="name" class="name">Unicorn</p>
     <div class="tabs" role="tablist" aria-label="Character sets">
-      <button id="tabClassic" class="tab" role="tab" aria-selected="true">Classic</button>
-      <button id="tabGold" class="tab" role="tab" aria-selected="false">Gold <small id="goldCount">0/13</small></button>
+      <button class="tab" role="tab" data-tier="classic" aria-selected="true">Classic</button>
+      <button class="tab tab-gold" role="tab" data-tier="gold" aria-selected="false">Gold <small>0/13</small></button>
+      <button class="tab tab-diamond" role="tab" data-tier="diamond" aria-selected="false">Diamond <small>0/13</small></button>
+      <button class="tab tab-rainbow" role="tab" data-tier="rainbow" aria-selected="false">Rainbow <small>0/13</small></button>
     </div>
     <div id="grid" class="grid" role="listbox" aria-label="Choose your character"></div>
     <div class="actions">
       <button id="play" class="play">Play</button>
       <p id="lockNote" class="lock-note" hidden></p>
+      <div class="menu-row">
+        <button id="boardBtn" class="small-btn"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd23f" d="M2 0h7v1h2v3h-1v1H9v1H8v1H7v2h2v2H2V9h2V7H3V6H2V5H1V4H0V1h2zM1 2v2h1V2zM9 2v2h1V2z"/></svg><span class="btn-label">Leaderboard</span></button>
+        <button id="accountBtn" class="small-btn"><svg viewBox="0 0 10 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M3 0h4v1h1v4H7v1H3V5H2V1h1zM1 7h8v1h1v3H0V8h1z"/></svg><span id="accountName" class="acct-name btn-label">Account</span></button>
+      </div>
       <button id="installBtn" class="install" hidden>Install game</button>
     </div>
     <p class="hint">Arrow keys to choose, Enter to play</p>
   </div>
 </div>
+<!-- ===================== ACCOUNTS + LEADERBOARD ===================== -->
+<style>
+  .account-layer { z-index: 25; background: rgba(27, 20, 48, .55); }
+  .account-card { width: min(100%, 420px); text-align: left; }
+  .account-card h1, .account-card .tabs, .account-card .play, .account-card .center { text-align: center; }
+  .account-card .play { display: block; margin: 0 auto; padding: 10px 32px; font-size: calc(24px * var(--ts, 1)); }
+  .account-card h1 { font-size: clamp(30px, 7vw, 40px); }
+  .intro { margin: 0 0 14px; font-size: calc(17px * var(--ts, 1)); text-align: center; }
+  .field { display: block; margin: 0 0 10px; }
+  .field span { display: block; margin: 0 0 4px; font-size: calc(16px * var(--ts, 1)); font-weight: 700; }
+  .field input { letter-spacing: .04em; }
+  .show-pass { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: calc(16px * var(--ts, 1)); cursor: pointer; }
+  .show-pass input { width: 20px; height: 20px; accent-color: var(--sun); }
+  .small-note { margin: 12px 0 0; font-size: calc(14px * var(--ts, 1)); line-height: 1.35; text-align: center; opacity: .85; }
+  .practice-note { margin: 12px 0 0; padding: 6px 8px; font-size: calc(14px * var(--ts, 1)); line-height: 1.35; text-align: center; color: var(--night); background: var(--peach); border: 2px solid var(--night); }
+  .board-card { width: min(100%, 480px); }
+  .board-sub { margin: -2px 0 10px; font-size: calc(15px * var(--ts, 1)); opacity: .85; }
+  .board-list { list-style: none; margin: 0 0 16px; padding: 0; max-height: min(48vh, 420px); overflow-y: auto; text-align: left;
+                background: rgba(27, 20, 48, .45); border: 3px solid var(--night); }
+  .board-list li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px;
+                   font-size: calc(18px * var(--ts, 1)); border-bottom: 2px solid rgba(27, 20, 48, .7); }
+  .board-list li:last-child { border-bottom: 0; }
+  .board-list li.me { background: rgba(255, 215, 122, .2); box-shadow: inset 0 0 0 2px var(--sun); }
+  .board-list li.gap { display: block; padding: 2px; text-align: center; opacity: .6; }
+  .board-list .rank { font-weight: 700; color: var(--peach); }
+  .board-list .r1 { color: #ffd23f; } .board-list .r2 { color: #dcdcf0; } .board-list .r3 { color: #f0a35e; }
+  .board-list .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board-list .val { font-weight: 700; color: var(--sun); }
+  .board-status { min-height: 1.3em; margin: 0 0 10px; font-size: calc(16px * var(--ts, 1)); }
+  .retry { margin: 0 0 12px; }
+</style>
+
+<!-- first launch: make an account or log in -->
+<div id="account" class="menu account-layer" hidden>
+  <form id="accountForm" class="card account-card" novalidate>
+    <h1>Sunset Flight</h1>
+    <p id="accountIntro" class="intro">Make an account to get on the leaderboards.</p>
+    <div class="tabs" role="tablist" aria-label="Account">
+      <button type="button" id="modeNew" class="tab" role="tab" aria-selected="true">New player</button>
+      <button type="button" id="modeLogin" class="tab" role="tab" aria-selected="false">Log in</button>
+    </div>
+    <label class="field"><span>Username</span>
+      <input id="userInput" class="code-input" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="15" aria-describedby="nameRule"></label>
+    <label class="field"><span>Password</span>
+      <input id="passInput" class="code-input" type="password" autocomplete="new-password" maxlength="64"></label>
+    <label class="field" id="pass2Row"><span>Type the password again</span>
+      <input id="pass2Input" class="code-input" type="password" autocomplete="new-password" maxlength="64"></label>
+    <label class="show-pass"><input type="checkbox" id="showPass"> Show password</label>
+    <p id="accountMsg" class="code-msg center" role="alert"></p>
+    <button id="accountSubmit" class="play" type="submit">Create account</button>
+    <p id="nameRule" class="small-note">Usernames are 3 to 15 letters, numbers or _. Everyone on the leaderboard sees your username.
+      <b>Remember your password</b>: it can't be reset.</p>
+    <p id="practiceNote" class="practice-note" hidden>Practice mode: accounts and leaderboards only exist on this device until online accounts are switched on.</p>
+  </form>
+</div>
+
+<!-- account details: who you are, sign out -->
+<div id="accountSheet" class="menu code-layer" hidden>
+  <div class="card">
+    <h1>Account</h1>
+    <p class="intro">Signed in as <b id="sheetName"></b></p>
+    <p id="syncNote" class="code-status"></p>
+    <p id="signOutWarn" class="code-msg" role="alert" hidden></p>
+    <button id="signOutBtn" class="quit" type="button">Sign out</button>
+    <button id="sheetClose" class="play" type="button" style="margin-top:18px">Close</button>
+  </div>
+</div>
+
+<!-- leaderboards -->
+<div id="board" class="menu code-layer" hidden>
+  <div class="card board-card">
+    <h1>Leaderboard</h1>
+    <div class="tabs" role="tablist" aria-label="Leaderboards">
+      <button type="button" id="boardBest" class="tab" role="tab" aria-selected="true">High score</button>
+      <button type="button" id="boardCoins" class="tab" role="tab" aria-selected="false">Coins</button>
+    </div>
+    <p id="boardSub" class="board-sub">Best score in one run</p>
+    <p id="boardStatus" class="board-status" role="status"></p>
+    <button id="boardRetry" class="quit retry" type="button" hidden>Try again</button>
+    <ol id="boardList" class="board-list" aria-label="Leaderboard"></ol>
+    <p id="practiceBoard" class="practice-note" hidden>Practice mode: only players on this device are shown.</p>
+    <button id="boardClose" class="play" type="button" style="margin-top:14px">Close</button>
+  </div>
+</div>
+
 <!-- ===================== ADMIN CODE BOX ===================== -->
 <style>
   .code-layer { z-index: 20; }
-  .code-status { margin: 0 0 12px; font-size: 16px; opacity: .85; }
-  .code-input { box-sizing: border-box; width: 100%; min-height: 50px; margin: 0 0 4px; padding: 8px 12px; font: inherit; font-size: 22px;
+  .code-status { margin: 0 0 12px; font-size: calc(16px * var(--ts, 1)); opacity: .85; }
+  .code-input { box-sizing: border-box; flex: 1; min-width: 0; min-height: 46px; margin: 0; padding: 6px 12px; font: inherit; font-size: calc(20px * var(--ts, 1));
                 text-align: center; letter-spacing: .12em; color: var(--night); background: var(--cream); border: 3px solid var(--night); }
   .code-input:focus { outline: 3px solid var(--sun); outline-offset: 2px; }
-  .code-msg { min-height: 1.4em; margin: 6px 0 14px; font-size: 16px; font-weight: 700; color: var(--peach); }
+  .code-msg { min-height: 1.4em; margin: 6px 0 6px; font-size: calc(16px * var(--ts, 1)); font-weight: 700; color: var(--peach); }
+  /* Settings screen */
+  .settings-layer { z-index: 25; display: flex; flex-direction: column; align-items: center; background: rgba(14, 10, 28, .78); }
+  .settings-card { width: min(100%, 480px); margin: auto 0; text-align: left; background: #2e2260; }
+  .settings-card h1 { text-align: center; outline: none; }
+  .set-h { margin: 18px 0 6px; padding-bottom: 4px; font-size: calc(20px * var(--ts, 1)); color: var(--sun); border-bottom: 3px solid var(--night); }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: calc(17px * var(--ts, 1)); }
+  .set-label { display: block; margin: 10px 0 6px; font-size: calc(17px * var(--ts, 1)); }
+  .switch { flex: none; min-width: 72px; min-height: 42px; padding: 4px 12px; font-weight: 700; background: var(--plum); border: 3px solid var(--night); box-shadow: 0 3px 0 var(--night); }
+  .switch[aria-checked="true"] { color: var(--night); background: var(--peach); }
+  .slider-row { display: grid; grid-template-columns: minmax(0, 1fr) 3.4em; align-items: center; column-gap: 12px; padding: 0 0 8px; font-size: calc(17px * var(--ts, 1)); }
+  .slider-row span { grid-column: 1 / -1; opacity: .85; }
+  .slider-row input { width: 100%; height: 36px; margin: 0; accent-color: var(--peach); }
+  .slider-row output { text-align: right; font-weight: 700; }
+  .choice { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt { flex: 1 1 auto; min-height: 46px; padding: 6px 12px; font-size: calc(17px * var(--ts, 1)); background: var(--plum); border: 3px solid var(--night); box-shadow: 0 3px 0 var(--night); }
+  .opt[aria-checked="true"] { color: var(--night); background: var(--peach); }
+  .f-pixel { font-family: 'Pixelify Sans', system-ui, sans-serif; }
+  .f-clear { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; }
+  .f-dyslexic { font-family: 'OpenDyslexic', system-ui, sans-serif; }
+  .set-select { width: 100%; min-height: 46px; padding: 6px 10px; font: inherit; font-size: calc(17px * var(--ts, 1)); color: var(--night); background: var(--cream); border: 3px solid var(--night); }
+  .code-row { display: flex; gap: 8px; }
+  .code-row .small-btn { flex: none; }
+  .set-foot { margin: 18px 0 0; font-size: calc(14px * var(--ts, 1)); text-align: center; opacity: .75; }
+  .settings-card > .play { display: block; margin: 12px auto 0; }
   .code-msg.ok { color: #9bd05a; }
   .shake { animation: shake .35s; }
   @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 </style>
-<div id="codeLayer" class="menu code-layer" hidden>
-  <form id="codeForm" class="card" autocomplete="off">
-    <h1>Admin code</h1>
-    <p id="codeStatus" class="code-status">Enter the code to unlock every character.</p>
-    <input id="codeInput" class="code-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Admin code" placeholder="Code">
-    <p id="codeMsg" class="code-msg" role="status"></p>
-    <button class="play" type="submit">Enter</button>
-    <button id="adminOff" class="quit" type="button" hidden>Turn admin off</button>
-    <button id="codeClose" class="quit" type="button">Close</button>
-  </form>
+<div id="settings" class="menu settings-layer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="card settings-card">
+    <h1 id="settingsTitle" tabindex="-1">Settings</h1>
+
+    <h2 class="set-h">Sound</h2>
+    <div class="set-row"><span id="lblMusic">Music</span><button id="swMusic" class="switch" role="switch" aria-checked="true" aria-labelledby="lblMusic">On</button></div>
+    <label class="slider-row"><span>Music volume</span><input id="volMusic" type="range" min="0" max="100" step="5" value="100"><output id="volMusicOut">100%</output></label>
+    <div class="set-row"><span id="lblSfx">Sound effects</span><button id="swSfx" class="switch" role="switch" aria-checked="true" aria-labelledby="lblSfx">On</button></div>
+    <label class="slider-row"><span>Sound effects volume</span><input id="volSfx" type="range" min="0" max="100" step="5" value="100"><output id="volSfxOut">100%</output></label>
+
+    <h2 class="set-h">Text</h2>
+    <p id="lblFont" class="set-label">Font</p>
+    <div class="choice" role="radiogroup" aria-labelledby="lblFont">
+      <button class="opt f-pixel" role="radio" data-font="pixel" aria-checked="true">Pixel</button>
+      <button class="opt f-clear" role="radio" data-font="clear" aria-checked="false">Clear</button>
+      <button class="opt f-dyslexic" role="radio" data-font="dyslexic" aria-checked="false">Dyslexia friendly</button>
+    </div>
+    <div class="set-row"><span id="lblBig">Bigger text</span><button id="swBig" class="switch" role="switch" aria-checked="false" aria-labelledby="lblBig">Off</button></div>
+
+    <h2 class="set-h">Colours and motion</h2>
+    <label class="set-label" for="colourSel">Colour blind mode</label>
+    <select id="colourSel" class="set-select">
+      <option value="off">Off</option>
+      <option value="protan">Red-weak (protanopia)</option>
+      <option value="deutan">Green-weak (deuteranopia)</option>
+      <option value="tritan">Blue-weak (tritanopia)</option>
+    </select>
+    <div class="set-row"><span id="lblContrast">High contrast pillars and coins</span><button id="swContrast" class="switch" role="switch" aria-checked="false" aria-labelledby="lblContrast">Off</button></div>
+    <div class="set-row"><span id="lblCalm">Less motion and no flashing</span><button id="swCalm" class="switch" role="switch" aria-checked="false" aria-labelledby="lblCalm">Off</button></div>
+
+    <h2 class="set-h">Admin</h2>
+    <form id="codeForm" autocomplete="off">
+      <p id="codeStatus" class="code-status">Enter the code to unlock every character.</p>
+      <div class="code-row">
+        <input id="codeInput" class="code-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Admin code" placeholder="Code">
+        <button class="small-btn" type="submit">Enter</button>
+      </div>
+      <p id="codeMsg" class="code-msg" role="status"></p>
+      <div id="hitboxRow" class="set-row" hidden><span id="lblHit">Show hitboxes (H key in a game)</span><button id="swHitbox" class="switch" role="switch" aria-checked="false" aria-labelledby="lblHit">Off</button></div>
+      <button id="adminOff" class="quit" type="button" hidden>Turn admin off</button>
+    </form>
+
+    <p class="set-foot">Settings are saved on this device.</p>
+    <button id="settingsDone" class="play">Done</button>
+  </div>
 </div>
 <style>
   .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; max-width: min(90vw, 420px); margin: 0; padding: 10px 16px; transform: translateX(-50%);
-           font-size: 16px; font-weight: 700; text-align: center; color: var(--cream); background: rgba(27, 20, 48, .95); border: 3px solid var(--sun); }
+           font-size: calc(16px * var(--ts, 1)); font-weight: 700; text-align: center; color: var(--cream); background: rgba(27, 20, 48, .95); border: 3px solid var(--sun); }
 </style>
 <p id="toast" class="toast" role="alert" hidden></p>
 <button id="back" class="back" hidden>Menu</button>
@@ -186,12 +450,12 @@
   .card { width: min(100%, 400px); }
   .card .stage { width: 120px; height: 120px; margin: 0 auto; }
   .results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
-  .earned { margin: 0 0 20px; font-size: 20px; font-weight: 700; color: var(--sun); }
-  .earned small { font-size: 16px; font-weight: 400; color: var(--cream); opacity: .8; }
+  .earned { margin: 0 0 20px; font-size: calc(20px * var(--ts, 1)); font-weight: 700; color: var(--sun); }
+  .earned small { font-size: calc(16px * var(--ts, 1)); font-weight: 400; color: var(--cream); opacity: .8; }
   .result { position: relative; padding: 8px 6px 10px; background: var(--plum); border: 3px solid var(--night); }
-  .result span { display: block; font-size: 16px; opacity: .8; }
+  .result span { display: block; font-size: calc(16px * var(--ts, 1)); opacity: .8; }
   .result b { display: block; font-size: 40px; line-height: 1.05; color: var(--sun); }
-  .result em { position: absolute; top: -14px; right: -10px; padding: 2px 7px; font-style: normal; font-size: 14px; font-weight: 700;
+  .result em { position: absolute; top: -14px; right: -10px; padding: 2px 7px; font-style: normal; font-size: calc(14px * var(--ts, 1)); font-weight: 700;
                color: #fff; background: var(--pink); border: 2px solid var(--night); transform: rotate(6deg); }
   @media (max-height: 560px) {
     .card { padding: 12px 16px 16px; }
@@ -200,7 +464,7 @@
     .card .name { margin-bottom: 10px; }
     .results { margin-bottom: 8px; }
     .result b { font-size: 30px; }
-    .earned { margin-bottom: 12px; font-size: 18px; }
+    .earned { margin-bottom: 12px; font-size: calc(18px * var(--ts, 1)); }
   }
 </style>
 <div id="over" class="menu" hidden>
@@ -222,7 +486,7 @@
   .ready { position: fixed; left: 0; right: 0; top: 64%; margin: 0; text-align: center; pointer-events: none;
            font-size: clamp(22px, 5vw, 32px); font-weight: 700; color: var(--cream); text-shadow: 3px 3px 0 var(--night);
            animation: pulse 1.2s ease-in-out infinite; }
-  .ready small { display: block; margin-top: 4px; font-size: 16px; font-weight: 400; }
+  .ready small { display: block; margin-top: 4px; font-size: calc(16px * var(--ts, 1)); font-weight: 400; }
   @keyframes pulse { 50% { opacity: .55; } }
   @media (hover: none) { .ready small { display: none; } }
 </style>
@@ -241,30 +505,35 @@
 
 <!-- ===================== COINS (while playing) ===================== -->
 <style>
+  .coin-plus { position: absolute; right: 6px; top: 100%; font-size: calc(18px * var(--ts, 1)); font-weight: 700; color: var(--sun); text-shadow: 2px 2px 0 var(--night); opacity: 0; pointer-events: none; }
+  .coin-plus.pop { animation: rise .9s ease-out; }
+  @keyframes rise { 0% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
   .coins { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); margin: 0; min-height: 44px; box-sizing: border-box; display: flex; align-items: center;
-           padding: 6px 14px; font-size: 22px; font-weight: 700; color: var(--sun); pointer-events: none;
+           padding: 6px 14px; font-size: calc(22px * var(--ts, 1)); font-weight: 700; color: var(--sun); pointer-events: none;
            background: rgba(46, 34, 96, .9); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
   .coins.pop { animation: pop .2s ease-out; }
 </style>
-<p id="coins" class="coins" aria-label="Coins" hidden><i class="coin-icon"></i><span id="coinCount">0</span></p>
+<p id="coins" class="coins" aria-label="Coins" hidden><i class="coin-icon"></i><span id="coinCount">0</span><span id="coinPlus" class="coin-plus" aria-hidden="true"></span></p>
 
 <!-- ===================== PAUSE + COUNTDOWN ===================== -->
 <style>
-  .note { margin: 0 0 18px; font-size: 16px; opacity: .85; }
-  .quit { display: block; margin: 16px auto 0; min-height: 44px; padding: 8px 20px; font-size: 18px; font-weight: 700;
+  .note { margin: 0 0 18px; font-size: calc(16px * var(--ts, 1)); opacity: .85; }
+  .quit { display: block; margin: 16px auto 0; min-height: 44px; padding: 8px 20px; font-size: calc(18px * var(--ts, 1)); font-weight: 700;
           background: var(--plum); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
   .quit:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--night); }
   .count { position: fixed; left: 0; right: 0; top: 26%; z-index: 5; margin: 0; text-align: center; pointer-events: none;
            font-size: clamp(96px, 22vw, 168px); font-weight: 700; line-height: 1; color: var(--sun);
            text-shadow: 4px 0 0 var(--night), -4px 0 0 var(--night), 0 4px 0 var(--night), 0 -4px 0 var(--night),
                         4px 4px 0 var(--night), -4px 4px 0 var(--night), 4px -4px 0 var(--night), -4px -4px 0 var(--night), 0 9px 0 var(--night); }
-  .count small { display: block; margin-top: 8px; font-size: 24px; color: var(--cream); text-shadow: 3px 3px 0 var(--night); }
+  .count small { display: block; margin-top: 8px; font-size: calc(24px * var(--ts, 1)); color: var(--cream); text-shadow: 3px 3px 0 var(--night); }
   .count.pop { animation: tick .9s ease-out; }
   @keyframes tick { 0% { transform: scale(1.6); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { transform: scale(.9); opacity: .2; } }
   @media (max-height: 560px) { .note { display: none; } }
+  #pause .card { position: relative; }
 </style>
 <div id="pause" class="menu" hidden>
   <div class="card">
+    <button id="pauseSettings" class="key-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M4 0h5v1H4zM1 1h2v1H1zM4 1h5v1H4zM10 1h2v1H10zM1 2h11v1H1zM2 3h9v1H2zM0 4h5v1H0zM8 4h5v1H8zM0 5h4v1H0zM9 5h4v1H9zM0 6h4v1H0zM9 6h4v1H9zM0 7h4v1H0zM9 7h4v1H9zM0 8h5v1H0zM8 8h5v1H8zM2 9h9v1H2zM1 10h11v1H1zM1 11h2v1H1zM4 11h5v1H4zM10 11h2v1H10zM4 12h5v1H4z"/></svg></button>
     <h1>Paused</h1>
     <div class="results">
       <div class="result"><span>Score</span><b id="pauseScore">0</b></div>
@@ -286,6 +555,7 @@
 </style>
 <p id="worldName" class="world-name" aria-live="polite" hidden></p>
 
+<script src="firebase-config.js"></script>
 <script>
 {
 /* =====================================================================
@@ -325,18 +595,28 @@ const CLASSIC = [
   { name: 'Highland Cow', file: 'HighlandCow' }
 ];
 
-// Gold versions (in sprites/gold/) have to be bought with coins first
-const GOLD_PRICE = 40;       // coins to unlock each gold character...
-const GOLD_PRICES = {        // ...except these, which cost a different amount
-  HighlandCow: 80
+// The shiny sets have to be bought with coins. Each set costs more than the
+// one before, and each leaves its own glowing trail behind it.
+const TIERS = {
+  classic: { label: 'Classic', folder: 'sprites/',         prefix: '',         price: 0 },
+  gold:    { label: 'Gold',    folder: 'sprites/gold/',    prefix: 'Gold_',    price: 40,  cowPrice: 80,  trail: 'sprites/trails/gold.png' },
+  diamond: { label: 'Diamond', folder: 'sprites/diamond/', prefix: 'Diamond_', price: 200, cowPrice: 280, trail: 'sprites/trails/diamond.png' },
+  rainbow: { label: 'Rainbow', folder: 'sprites/rainbow/', prefix: 'Rainbow_', price: 700, cowPrice: 800, trail: 'sprites/trails/rainbow.png' }
 };
-const CHARACTERS = [
-  ...CLASSIC,
-  ...CLASSIC.map(c => ({ name: 'Gold ' + c.name, file: 'Gold_' + c.file, gold: true, price: GOLD_PRICES[c.file] ?? GOLD_PRICE }))
-];
-const spritePath = c => (c.gold ? 'sprites/gold/' : 'sprites/') + c.file + '.png';
+const TIER_ORDER = ['classic', 'gold', 'diamond', 'rainbow'];
+// Highland Cows cost more in each shiny set (cowPrice above), and multiply every coin they collect
+const COW_COINS = { classic: 1, gold: 2, diamond: 3, rainbow: 4 };
+for (const c of CLASSIC) c.tier = 'classic';
+const CHARACTERS = TIER_ORDER.flatMap(t => t === 'classic' ? CLASSIC : CLASSIC.map(c => ({
+  name: TIERS[t].label + ' ' + c.name,
+  file: TIERS[t].prefix + c.file,
+  tier: t,
+  price: c.file === 'HighlandCow' ? TIERS[t].cowPrice : TIERS[t].price
+})));
+for (const c of CHARACTERS) c.coinTimes = c.file.endsWith('HighlandCow') ? COW_COINS[c.tier] : 1;
+const spritePath = c => TIERS[c.tier].folder + c.file + '.png';
 
-// which gold characters have been bought, saved in the browser
+// which shiny characters have been bought, saved in the browser
 let unlocked = new Set();
 try {
   const list = JSON.parse(localStorage.getItem('sunsetFlight.unlocked') || '[]');
@@ -351,7 +631,7 @@ const ADMIN_HASH = '556d44561cc68b823b96a4f26299f0e3445c20443e521c11e12dadfa5161
 let admin = false;
 try { admin = localStorage.getItem('sunsetFlight.admin') === '1'; } catch (e) {}
 
-const isUnlocked = i => !CHARACTERS[i].gold || admin || unlocked.has(CHARACTERS[i].file);
+const isUnlocked = i => CHARACTERS[i].tier === 'classic' || admin || unlocked.has(CHARACTERS[i].file);
 
 // Flight animation: Up, Level, Down, Level ... at 0.1 s per frame
 const FLAP_ORDER  = [0, 1, 2, 1];
@@ -396,7 +676,69 @@ const world  = document.createElement('canvas'); // low-res pixel-art scene
 const ctx    = world.getContext('2d');
 const fx     = document.createElement('canvas'); // coins and sparkles, on top of any world
 const fxCtx  = fx.getContext('2d');
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- Look settings (changed in Settings) ----------
+const isFlag = v => v === '0' || v === '1';
+function readSetting(key, fallback, ok) {
+  try { const v = localStorage.getItem('sunsetFlight.' + key); return v !== null && ok(v) ? v : fallback; } catch (e) { return fallback; }
+}
+function saveSetting(key, v) { try { localStorage.setItem('sunsetFlight.' + key, String(v)); } catch (e) {} }
+// Colour blind modes. Every colour the game draws goes through one of these.
+// Each was worked out by simulating how that type of colour blindness sees
+// colours, then moving the differences that can't be seen into ones that can.
+const CVD = {
+  protan: [1, 0, 0, 0.4789, 0.4769, 0.0442, 0.5973, -0.6887, 1.0914],
+  deutan: [1, 0, 0, 0.1628, 0.7250, 0.1122, 0.4547, -0.6454, 1.1907],
+  tritan: [1.0731, -0.5415, 0.4684, 0.0624, 1.5704, -0.6328, 0, 0, 1]
+};
+const COLOUR_MODES = ['off', 'protan', 'deutan', 'tritan'];
+let colourMode = readSetting('colour', 'off', v => COLOUR_MODES.includes(v));
+let highContrast = readSetting('contrast', '0', isFlag) === '1';      // outlines on pillars and coins
+let reduceMotion = readSetting('calm', window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0', isFlag) === '1';
+let tintCache = new Map(), artCache = new WeakMap();
+const mixColour = (m, r, g, b) => [m[0] * r + m[1] * g + m[2] * b, m[3] * r + m[4] * g + m[5] * b, m[6] * r + m[7] * g + m[8] * b]
+  .map(v => Math.max(0, Math.min(255, Math.round(v))));
+// a colour as the current colour blind mode shows it
+function tint(colour) {
+  const m = CVD[colourMode];
+  if (!m || typeof colour !== 'string') return colour;
+  let out = tintCache.get(colour);
+  if (out) return out;
+  let rgb, alpha = null;
+  if (/^#[0-9a-f]{6}$/i.test(colour)) rgb = hexToRgb(colour);
+  else {
+    const n = colour.match(/[\d.]+/g);
+    if (!n || n.length < 3) return colour;
+    rgb = n.slice(0, 3).map(Number);
+    if (n.length > 3) alpha = n[3];
+  }
+  const c = mixColour(m, rgb[0], rgb[1], rgb[2]);
+  out = alpha === null ? '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') : `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alpha})`;
+  tintCache.set(colour, out);
+  return out;
+}
+// a picture as the current colour blind mode shows it (made once, then reused)
+function art(img) {
+  const m = CVD[colourMode];
+  if (!m || !img || !img.complete || !img.naturalWidth) return img;
+  let c = artCache.get(img);
+  if (c) return c;
+  try {
+    c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const data = g.getImageData(0, 0, c.width, c.height), px = data.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], gr = px[i + 1], b = px[i + 2];
+      px[i] = m[0] * r + m[1] * gr + m[2] * b;           // the array rounds and keeps each value in 0-255
+      px[i + 1] = m[3] * r + m[4] * gr + m[5] * b;
+      px[i + 2] = m[6] * r + m[7] * gr + m[8] * b;
+    }
+    g.putImageData(data, 0, 0);
+  } catch (e) { c = img; }          // can't read the picture (for example opened as a file): show it as it is
+  artCache.set(img, c);
+  return c;
+}
 
 let W = 0, H = 0, SCALE = 1, skyBottom = 0;
 let skyLayer, mountainLayer, hillLayer, forestLayer, groundLayer;
@@ -433,6 +775,7 @@ let runCoins = 0;            // coins picked up this run
 let pillarCount = 0;         // pillars made this run, to know which get a coin
 let sparkles = [];           // little bursts where coins were collected
 coins = storedCount('sunsetFlight.coins');
+let earned = Math.max(coins, storedCount('sunsetFlight.earned'));   // coins collected in total (for the Coins leaderboard)
 const COIN_SVG = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">' +
   '<path fill="#8a4b00" d="M3 0h4v1h1v1h1v1h1v4H9v1H8v1H7v1H3V9H2V8H1V7H0V3h1V2h1V1h1z"/>' +
   '<path fill="#ffd23f" d="M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1z"/>' +
@@ -447,7 +790,7 @@ function newCanvas(w, h) {
   return c;
 }
 function rect(g, colour, x, y, w, h) {
-  g.fillStyle = colour;
+  g.fillStyle = colourMode === 'off' ? colour : tint(colour);
   g.fillRect(x, y, w, h);
 }
 function hexToRgb(hex) {
@@ -474,7 +817,7 @@ function drawTiled(layer, offset, y) {
 // ---------- Sky (doesn't scroll) ----------
 function drawSky(g, w, h) {
   const img = g.createImageData(w, h);
-  const cols = SKY.map(hexToRgb);
+  const cols = SKY.map(c => hexToRgb(tint(c)));
   const bandH = Math.max(6, Math.floor((h - 20) / cols.length));
   const bayer = [[0, 2], [3, 1]];
   for (let y = 0; y < h; y++) {
@@ -751,6 +1094,87 @@ function drawCloud(c) {
   rect(ctx, '#e98f9f', x + 3, y + 3, w - 7, 1);
 }
 
+// ---------- Trails (gold, diamond and rainbow characters) ----------
+// A ribbon of the set's trail picture, laid along the path the character has
+// flown, so it bends through every climb and dive. Purely for show: it never
+// touches the hitbox. The trail streams back faster than the scenery scrolls
+// (characters rise and fall much faster than the world moves), which keeps
+// its curves gentle instead of shooting straight up and down.
+const TRAIL_LENGTH = 1.6;      // length, as a share of the character's size
+const TRAIL_SPEED = 150;       // how fast the trail streams back, in game pixels per second
+const TRAIL_LIFE = TRAIL_LENGTH * 34 / TRAIL_SPEED * 1000;   // ms of flight the trail covers
+const TRAIL_HEIGHT = 0.82;     // thickness, as a share of the character's size
+const TRAIL_SEGMENTS = 32;
+const trailImgs = {};
+for (const t of TIER_ORDER) {
+  if (!TIERS[t].trail) continue;
+  const img = new Image();
+  img.onerror = () => console.warn('Missing trail image:', img.src);
+  img.src = TIERS[t].trail;
+  trailImgs[t] = img;
+}
+let trail = [];                // recent positions: { t, y }, newest last
+
+function clearTrail() { trail = []; }
+
+function recordTrail(t, y) {
+  const last = trail[trail.length - 1];
+  if (last && t < last.t) trail = [];             // time went backwards (a new run): start again
+  if (!last || t - last.t >= 8) trail.push({ t, y });
+  while (trail.length > 2 && t - trail[1].t > TRAIL_LIFE + 50) trail.shift();
+}
+
+function trailY(when) {                           // where the character was at that time
+  for (let k = trail.length - 1; k > 0; k--) {
+    const a = trail[k - 1], b = trail[k];
+    if (a.t <= when) return a.y + (b.y - a.y) * clamp((when - a.t) / Math.max(1, b.t - a.t), 0, 1);
+  }
+  return trail[0].y;
+}
+
+function drawTrail(t, hover) {
+  const tier = CHARACTERS[selected].tier, img = trailImgs[tier];
+  const size = PLAYER_SIZE, s = SCALE;
+  const tipY = player.y + hover + 0.032 * size;
+  recordTrail(t, tipY);
+  if (!img || !img.complete || !img.naturalWidth || trail.length < 2 || state === 'menu') return;
+  const tex = art(img), tw = img.naturalWidth, th = img.naturalHeight;
+  const ageMax = Math.min(TRAIL_LIFE, t - trail[0].t);
+  if (ageMax < 16) return;
+  const fadeIn = clamp(ageMax / (TRAIL_LIFE * 0.4), 0, 1);
+  const fadeOut = state === 'dead' ? clamp(1 - deadTime * 3, 0, 1) : 1;   // gone quickly after a crash
+  if (fadeOut <= 0) return;
+  const shimmer = reduceMotion ? 0 : 0.75, clock = t / 1000;
+  const tipX = player.x - 0.135 * size;
+  const pts = [];
+  for (let i = 0; i <= TRAIL_SEGMENTS; i++) {
+    const f = i / TRAIL_SEGMENTS, age = f * ageMax;
+    const wave = 0.5 + 0.5 * Math.cos(12 * f - 7.5 * clock);
+    pts.push({
+      x: tipX - TRAIL_SPEED * age / 1000,
+      y: trailY(t - age) + (reduceMotion ? 0 : size * 0.042 * f * Math.sin(10 * f - clock * 8)),
+      h: TRAIL_HEIGHT * size * (1 + shimmer * (0.24 * wave * wave * wave - 0.05)),
+      a: fadeIn * fadeOut * (1 - 0.22 * shimmer * (1 - wave)),
+      u: 1 - f
+    });
+  }
+  screen.save();
+  screen.imageSmoothingEnabled = true;
+  for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+    const n = pts[i], o = pts[i + 1];               // newer (right) and older (left) ends
+    const x0 = o.x * s, x1 = n.x * s, w = x1 - x0;
+    if (w <= 0.01) continue;
+    const slope = (n.y - o.y) * s / w;
+    const h = (n.h + o.h) / 2 * s * Math.min(2.2, Math.hypot(1, slope));   // same thickness on the slopes
+    // slant the slice so its edges follow the path between the two points
+    screen.setTransform(1, slope, 0, 1, x0, o.y * s);
+    screen.globalAlpha = (n.a + o.a) / 2;
+    const sx = o.u * tw, sw = Math.max(1, (n.u - o.u) * tw);
+    screen.drawImage(tex, sx, 0, sw, th, 0, -h / 2, w + 0.75, h);
+  }
+  screen.restore();
+}
+
 // ---------- Player (the chosen character) ----------
 function loadCharacter(index) {
   const img = new Image();
@@ -806,28 +1230,84 @@ function circleHitsBox(cx, cy, r, bx, by, bw, bh) {
   return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
 }
 
+// The four solid boxes of a pillar pair: [x, y, width, height] in game pixels
+function pillarBoxes(p, sx, shape) {
+  const c = p.wx - sx + PILLAR_W / 2;                   // pillar centre
+  const gapTop = p.gapY - GAP / 2;
+  const gapBottom = p.gapY + GAP / 2;
+  const capH = shape.capTo - shape.capFrom;
+  return [
+    [c - shape.shaftW / 2, -1000, shape.shaftW, gapTop - shape.capTo + 1000],                      // top shaft (reaches above the screen)
+    [c - shape.capW / 2, gapTop - shape.capTo, shape.capW, capH],                                   // top cap
+    [c - shape.capW / 2, gapBottom + shape.capFrom, shape.capW, capH],                              // bottom cap
+    [c - shape.shaftW / 2, gapBottom + shape.capTo, shape.shaftW, skyBottom - gapBottom - shape.capTo] // bottom shaft
+  ];
+}
+
 function hitsPillar() {
   const cx = player.x + HIT_OFFSET_X;
   const cy = player.y + HIT_OFFSET_Y;
   const sx = Math.round(scrollX);
   const shape = pillarShape();        // each world's pillars are a slightly different shape
   for (const p of pillars) {
-    const c = p.wx - sx + PILLAR_W / 2;                 // pillar centre
+    const c = p.wx - sx + PILLAR_W / 2;
     if (c + 20 < cx - HIT_RADIUS || c - 20 > cx + HIT_RADIUS) continue;  // not near this pillar
-    const gapTop = p.gapY - GAP / 2;
-    const gapBottom = p.gapY + GAP / 2;
-    const capH = shape.capTo - shape.capFrom;
-    const boxes = [
-      [c - shape.shaftW / 2, -1000, shape.shaftW, gapTop - shape.capTo + 1000],                      // top shaft (reaches above the screen)
-      [c - shape.capW / 2, gapTop - shape.capTo, shape.capW, capH],                                   // top cap
-      [c - shape.capW / 2, gapBottom + shape.capFrom, shape.capW, capH],                              // bottom cap
-      [c - shape.shaftW / 2, gapBottom + shape.capTo, shape.shaftW, skyBottom - gapBottom - shape.capTo] // bottom shaft
-    ];
-    for (const [bx, by, bw, bh] of boxes) {
+    for (const [bx, by, bw, bh] of pillarBoxes(p, sx, shape)) {
       if (circleHitsBox(cx, cy, HIT_RADIUS, bx, by, bw, bh)) return true;
     }
   }
   return false;
+}
+
+// ---------- Hitbox view (admin only) ----------
+// Draws exactly what the game checks for crashes: the character's circle,
+// the solid parts of each pillar, and the floor line.
+let showHitboxes = false;
+try { showHitboxes = localStorage.getItem('sunsetFlight.hitboxes') === '1'; } catch (e) {}
+
+function drawHitboxes(t) {
+  if (!showHitboxes || !admin || state === 'menu') return;
+  const s = SCALE, sx = Math.round(scrollX), shape = pillarShape();
+  const line = Math.max(3, s);
+  // every outline is drawn twice: a dark edge, then a bright line, so it shows up in any world
+  const outline = (draw, colour) => {
+    screen.lineWidth = line + 3; screen.strokeStyle = 'rgba(10, 6, 24, 0.9)'; draw();
+    screen.lineWidth = line;     screen.strokeStyle = colour; draw();
+  };
+  screen.save();
+
+  // pillars: yellow boxes
+  for (const p of pillars) {
+    for (const [bx, by, bw, bh] of pillarBoxes(p, sx, shape)) {
+      const top = Math.max(by, -1), h = by + bh - top;    // the top shaft starts off-screen
+      if (h <= 0) continue;
+      screen.fillStyle = 'rgba(255, 230, 0, 0.22)';
+      screen.fillRect(bx * s, top * s, bw * s, h * s);
+      outline(() => screen.strokeRect(bx * s, top * s, bw * s, h * s), '#ffe600');
+    }
+  }
+
+  // floor: pink line; you crash when the bottom of your character (dashed line) reaches it
+  const hover = state === 'ready' ? Math.sin(t / 320) * 3 : 0;
+  outline(() => { screen.beginPath(); screen.moveTo(0, skyBottom * s); screen.lineTo(canvas.width, skyBottom * s); screen.stroke(); }, '#ff2bd6');
+  screen.setLineDash([s * 2, s * 1.5]);
+  const feetY = (player.y + hover + FEET) * s;
+  outline(() => { screen.beginPath(); screen.moveTo((player.x - 12) * s, feetY); screen.lineTo((player.x + 12) * s, feetY); screen.stroke(); }, '#ff2bd6');
+  screen.setLineDash([]);
+
+  // character: lime circle
+  const cx = (player.x + HIT_OFFSET_X) * s, cy = (player.y + hover + HIT_OFFSET_Y) * s, r = HIT_RADIUS * s;
+  screen.fillStyle = 'rgba(80, 255, 60, 0.25)';
+  screen.beginPath(); screen.arc(cx, cy, r, 0, Math.PI * 2); screen.fill();
+  outline(() => { screen.beginPath(); screen.arc(cx, cy, r, 0, Math.PI * 2); screen.stroke(); }, '#50ff3c');
+  screen.restore();
+}
+
+function setHitboxes(on) {
+  showHitboxes = on;
+  try { localStorage.setItem('sunsetFlight.hitboxes', on ? '1' : '0'); } catch (e) {}
+  const sw = document.getElementById('swHitbox');
+  if (sw) { sw.setAttribute('aria-checked', String(on)); sw.textContent = on ? 'On' : 'Off'; }
 }
 
 // ---------- Score ----------
@@ -851,11 +1331,14 @@ function checkScore() {
 
 function collectCoin(p) {
   p.coin = false;
-  coins++;
-  runCoins++;
-  try { localStorage.setItem('sunsetFlight.coins', String(coins)); } catch (e) {}
+  const times = CHARACTERS[selected].coinTimes || 1;   // Highland Cows in the shiny sets get more
+  coins += times;
+  earned += times;
+  runCoins += times;
+  saveProgress();                     // saved on the device now, online at the end of the run
   coinCountEl.textContent = coins;
   pop(coinsEl);
+  if (times > 1) { coinPlusEl.textContent = '+' + times; pop(coinPlusEl); }
   sparkles.push({ wx: p.wx + PILLAR_W / 2, y: p.gapY, age: 0 });
   coinSound();
 }
@@ -868,26 +1351,34 @@ function pop(el) {
 }
 
 // ---------- Sound ----------
-// The ding is made with the Web Audio API, so there's no sound file.
+// The sounds and music are made with the Web Audio API, so there are no sound files.
 // Browsers only allow sound after the player taps or clicks, so
 // unlockAudio() is called from the Play button and from every flap.
 let audio = null;
 function unlockAudio() {
   try {
     if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    if (audio.state !== 'running' && !document.hidden) audio.resume().catch(() => {});
   } catch (e) { audio = null; }
 }
 
+// all sound effects go through one volume control
+let sfxBus = null;
+function sfxOut() {
+  if (!sfxBus) { sfxBus = audio.createGain(); sfxBus.connect(audio.destination); }
+  sfxBus.gain.value = (sfxVol / 100) ** 2;     // squared, so the slider feels even
+  return sfxBus;
+}
+
 function ding() {
-  if (!audio || audio.state !== 'running') return;
+  if (!audio || audio.state !== 'running' || !sfxOn) return;
   try {
   const t = audio.currentTime;
   const volume = audio.createGain();
   volume.gain.setValueAtTime(0.0001, t);
   volume.gain.exponentialRampToValueAtTime(0.28, t + 0.005);   // quick strike
   volume.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);   // ring out
-  volume.connect(audio.destination);
+  volume.connect(sfxOut());
   // a bell-like tone: a main note plus two quieter higher notes
   for (const [freq, level] of [[1318.5, 1], [2637, 0.35], [3955.5, 0.12]]) {
     const osc = audio.createOscillator();
@@ -923,7 +1414,7 @@ function getEcho() {
   soften.connect(feedback);
   feedback.connect(delay);
   soften.connect(wet);
-  wet.connect(audio.destination);
+  wet.connect(sfxOut());
   echo = input;
   return echo;
 }
@@ -931,13 +1422,13 @@ function getEcho() {
 // Coin sound: a quick rising sparkle (E - G# - B - E), starting just
 // after the ding and in the same key so they sound good together
 function coinSound() {
-  if (!audio || audio.state !== 'running') return;
+  if (!audio || audio.state !== 'running' || !sfxOn) return;
   try {
   const start = audio.currentTime + 0.06;
   const notes = [1318.5, 1661.2, 1975.5, 2637];   // E6, G#6, B6, E7
   const bus = audio.createGain();
   bus.gain.value = 0.9;
-  bus.connect(audio.destination);
+  bus.connect(sfxOut());
   bus.connect(getEcho());
   notes.forEach((freq, i) => {
     const t = start + i * 0.045;                   // 45 ms between notes
@@ -962,6 +1453,515 @@ function coinSound() {
     }
   });
   } catch (e) { console.warn('Sound failed:', e); }   // a sound going wrong never stops the game
+}
+
+// =====================================================================
+//   MUSIC
+//   Five original chiptune songs, played live with the Web Audio API
+//   (no music files). One for the menu and one for each world. Every
+//   song is in a key that has E, G# and B in it, so the ding and coin
+//   sounds always fit over the top.
+//
+//   How a song is written:
+//     bpm     speed
+//     shift   semitones to move the whole song up or down
+//     chords  one chord per bar (repeats if there are fewer than bars)
+//     parts   each part is an instrument and what it plays:
+//       melody  notes, one per `unit` (1 = 16th, 2 = 8th, 4 = beat);
+//               "-" holds the last note, "." is a rest, "|" is ignored
+//       gen     'pad' (holds the chord), 'bass' (rhythm of 1 3 5 8),
+//               'arp' (chord notes picked by number, 0 = lowest)
+//       drums   one 16-step pattern per drum; x = hit, o = softer hit
+//       from    first bar the part plays in (counting from 0)
+// =====================================================================
+const MUSIC_VOLUME = 0.22;     // all music, compared with the sound effects
+const LOOKAHEAD = 0.25;        // seconds of music queued up ahead
+
+const SONGS = {
+  // Menu: a calm tune (A major)
+  menu: {
+    bpm: 80, shift: -5, bars: 16, gain: 0.8,
+    chords: 'Dmaj7 Bm7 Gmaj7 A6 Dmaj7 F#m7 Gmaj9 A7sus4',
+    parts: [
+      { inst: 'pad',   vol: 0.09, gen: 'pad', lo: 57, lowpass: 1600 },
+      { inst: 'harp',  vol: 0.11, gen: 'arp', unit: 2, pattern: '0 1 2 3 2 1 2 1', lo: 64, echo: 0.75 },
+      { inst: 'bass',  vol: 0.24, gen: 'bass', unit: 4, rhythm: '1 - 5 -', lo: 40 },
+      { inst: 'flute', vol: 0.19, unit: 2, echo: 0.75, melody: `
+        A5 - - - F#5 - E5 - | F#5 - - - D5 - - - | B5 - - - A5 - G5 - | E5 - - - - - . . |
+        A5 - - - F#5 - A5 - | C#6 - - - A5 - - - | B5 - A5 - G5 - F#5 - | E5 - - - - - . . |
+        F#5 - E5 - D5 - C#5 - | D5 - - - B4 - - - | D5 - E5 - F#5 - G5 - | F#5 - - - E5 - - - |
+        A5 - - - B5 - A5 - | E5 - - - C#5 - - - | D5 - - - B4 - D5 - | E5 - - - - - . . |` },
+      { vol: 0.5, drums: { sh: '..o...x...o...x.' } }
+    ]
+  },
+
+  // Sunset Peaks: bright and bouncy (E major)
+  sunset: {
+    bpm: 116, shift: -1, bars: 16, gain: 1.19,
+    chords: 'F Dm Bb C F Am Gm C',
+    parts: [
+      { inst: 'lead',  vol: 0.32, unit: 2, lowpass: 3200, melody: `
+        C5 - A4 - C5 - F5 - | E5 - D5 - . A4 D5 - | D5 - - F5 - D5 C5 - | E5 - - - G5 - E5 - |
+        F5 - E5 - F5 - A5 - | G5 - E5 - C5 - E5 - | D5 - Bb4 - D5 - F5 - | E5 - - - - - . . |
+        A5 - - G5 F5 - C5 - | D5 - F5 - A5 - - - | Bb5 - A5 - F5 - D5 - | E5 - G5 - C6 - - - |
+        A5 - - G5 F5 - C5 - | E5 - C5 - A4 - C5 - | Bb4 - D5 - G5 - F5 - | G5 - E5 - D5 - - - |` },
+      { inst: 'pad',   vol: 0.05, gen: 'pad', lo: 55, lowpass: 2000 },
+      { inst: 'pluck', vol: 0.18, gen: 'arp', unit: 1, pattern: '0 1 2 1', lo: 64, from: 8, lowpass: 3500 },
+      { inst: 'bass',  vol: 0.22, gen: 'bass', unit: 2, rhythm: '1 . 1 8 . 1 5 8', lo: 40 },
+      { vol: 0.42, drums: { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.o.x.o.x.o.x.o.' },
+                   fill:  { k: 'x.......x.x.....', s: '....x.......x.xo', h: 'x.o.x.o.x.o.....' } }
+    ]
+  },
+
+  // Sunlit Reef: floaty and bubbly (C# minor)
+  reef: {
+    bpm: 96, shift: -3, bars: 16, gain: 0.8,
+    chords: 'Em9 Cmaj7 Am7 Bm7 Em9 Cmaj7 Am7 D6',
+    parts: [
+      { inst: 'flute', vol: 0.20, unit: 2, echo: 0.75, melody: `
+        B4 - - - D5 - E5 - | G5 - - - E5 - - - | C5 - - - E5 - G5 - | F#5 - - - D5 - - - |
+        B4 - - - D5 - F#5 - | G5 - - - B5 - - - | A5 - G5 - E5 - C5 - | D5 - - - - - . . |
+        E5 - F#5 - G5 - B5 - | A5 - G5 - E5 - - - | C6 - B5 - A5 - E5 - | F#5 - - - A5 - - - |
+        G5 - F#5 - E5 - B4 - | C5 - E5 - G5 - B5 - | A5 - - - G5 - E5 - | F#5 - - - D5 - - - |` },
+      { inst: 'pad',   vol: 0.07, gen: 'pad', lo: 55, lowpass: 1400 },
+      { inst: 'harp',  vol: 0.10, gen: 'arp', unit: 1, pattern: '0 . 2 1 . 3 . 2 4 . 2 . 1 . 3 .', lo: 67, echo: 0.5 },
+      { inst: 'sub',   vol: 0.18, gen: 'bass', unit: 2, rhythm: '1 - - 8 - 5 - .', lo: 40 },
+      { vol: 0.34, drums: { k: 'x.........x.....', r: '....x.......x..o', sh: 'o.o.o.o.o.o.o.o.', b: '...........x....' } }
+    ]
+  },
+
+  // Polar Lights: dreamy and twinkly (A major)
+  aurora: {
+    bpm: 88, shift: 0, bars: 16, gain: 1.02,
+    chords: 'Aadd9 C#m7 F#m7 Dmaj7 A Esus4 F#m7 Dmaj9',
+    parts: [
+      { inst: 'bell',  vol: 0.40, unit: 2, echo: 0.75, melody: `
+        E5 - - - B5 - - - | G#5 - - - E5 - - - | A5 - - - C#6 - - - | F#5 - - - - - - - |
+        E5 - - - C#5 - E5 - | A5 - - - B5 - - - | C#6 - - - A5 - E5 - | F#5 - - - - - . . |
+        C#6 - B5 - A5 - E5 - | G#5 - - - B5 - - - | A5 - C#6 - E6 - - - | C#6 - - - A5 - - - |
+        B5 - A5 - E5 - C#5 - | E5 - - - A5 - - - | F#5 - A5 - C#6 - B5 - | A5 - - - - - . . |` },
+      { inst: 'pad',   vol: 0.08, gen: 'pad', lo: 57, lowpass: 2200 },
+      { inst: 'harp',  vol: 0.10, gen: 'arp', unit: 2, pattern: '0 2 1 3 2 4 3 2', lo: 64, echo: 0.75 },
+      { inst: 'sub',   vol: 0.17, gen: 'bass', unit: 4, rhythm: '1 - 5 -', lo: 40 },
+      { vol: 0.28, drums: { k: 'x..........x....', s: '........o.......', sh: 'o.o.o.o.o.o.o.o.' } }
+    ]
+  },
+
+  // Orbital Dusk: driving synthwave (C# minor)
+  space: {
+    bpm: 124, shift: 1, bars: 16, gain: 1.28,
+    chords: 'Cm Ab Eb Bb Cm Ab Fm G7',
+    parts: [
+      { inst: 'synlead', vol: 0.30, unit: 2, lowpass: 2800, echo: 0.75, melody: `
+        G5 - - - Eb5 - C5 - | Eb5 - - - C5 - Ab4 - | Bb4 - Eb5 - G5 - Bb5 - | D6 - - - Bb5 - - - |
+        C6 - - - G5 - Eb5 - | F5 - Eb5 - C5 - Eb5 - | Ab5 - G5 - F5 - C5 - | B4 - D5 - F5 - - - |
+        Eb6 - D6 - C6 - G5 - | Ab5 - - - Eb5 - C5 - | Bb5 - G5 - Eb5 - G5 - | F5 - - - D5 - Bb4 - |
+        C5 - Eb5 - G5 - C6 - | C6 - - - Ab5 - Eb5 - | F5 - Ab5 - C6 - Ab5 - | G5 - F5 - D5 - B4 - |` },
+      { inst: 'synpad',  vol: 0.06, gen: 'pad', lo: 55, lowpass: 1100 },
+      { inst: 'pluck',   vol: 0.14, gen: 'arp', unit: 1, pattern: '0 1 2 3', lo: 60, lowpass: 2600, echo: 0.75 },
+      { inst: 'sawbass', vol: 0.20, gen: 'bass', unit: 2, rhythm: '1 8 1 8 1 8 1 8', lo: 36, lowpass: 700 },
+      { vol: 0.42, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'o.o.o.o.o.o.o.o.', oh: '..x...x...x...x.' },
+                   fill:  { k: 'x...x...x...x...', s: '....x.......x.xx', h: 'o.o.o.o.o.o.....', oh: '..x...x...x.....' } }
+    ]
+  }
+};
+const WORLD_SONGS = ['sunset', 'reef', 'aurora', 'space'];   // same order as WORLDS
+
+// --- turning the written songs into notes ---
+const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function noteNum(name) {                       // 'F#5' -> 78
+  const m = /^([A-G])([#b]?)(-?\d)$/.exec(name);
+  if (!m) throw new Error('Bad note: ' + name);
+  return NOTE_PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) + 1) * 12;
+}
+const CHORD_TYPES = {
+  '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], '6': [0, 4, 7, 9],
+  add9: [0, 4, 7, 14], maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], sus2: [0, 2, 7], sus4: [0, 5, 7], '7sus4': [0, 5, 7, 10]
+};
+function parseChord(name, shift) {             // 'F#m7' -> { root: 6, steps: [0, 3, 7, 10] }
+  const m = /^([A-G])([#b]?)(.*)$/.exec(name);
+  if (!m || !CHORD_TYPES[m[3]]) throw new Error('Bad chord: ' + name);
+  const root = NOTE_PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + shift;
+  return { root: ((root % 12) + 12) % 12, steps: CHORD_TYPES[m[3]] };
+}
+const fold = (n, lo) => { while (n < lo) n += 12; while (n >= lo + 12) n -= 12; return n; };   // into one octave from lo
+const tokens = s => s.trim().split(/\s+/).filter(t => t && t !== '|');
+
+// Turn a song into a list of notes for every 16th step
+function compileSong(song) {
+  if (song.compiled) return song.compiled;
+  const shift = song.shift || 0;
+  const length = song.bars * 16;
+  const events = Array.from({ length }, () => []);
+  const chords = tokens(song.chords).map(c => parseChord(c, shift));
+  const chordTones = (bar, lo) => {
+    const c = chords[bar % chords.length];
+    return [...new Set(c.steps.map(s => fold(c.root + s, lo)))].sort((a, b) => a - b);
+  };
+  song.parts.forEach((part, p) => {
+    const from = part.from || 0;
+    const add = (step, note, len, vel) => { if (step >= from * 16 && step < length) events[step].push({ p, note, len, vel }); };
+    if (part.melody) {
+      const list = tokens(part.melody);
+      let last = null;
+      for (let i = 0, step = 0; step < length; i++, step += part.unit) {
+        const t = list[i % list.length];
+        if (t === '-') { if (last) last.len += part.unit; continue; }
+        last = null;
+        if (t === '.') continue;
+        last = { p, note: noteNum(t) + shift, len: part.unit, vel: 1 };
+        if (step >= from * 16) events[step].push(last);
+      }
+    }
+    for (let bar = 0; bar < song.bars; bar++) {
+      const at = bar * 16;
+      if (part.gen === 'pad') {
+        for (const n of chordTones(bar, part.lo)) add(at, n, 16, 1);
+      } else if (part.gen === 'bass') {
+        const c = chords[bar % chords.length];
+        const root = fold(c.root, part.lo);
+        const pick = { 1: root, 3: root + c.steps[1], 5: root + 7, 8: root + 12 };
+        let last = null;
+        tokens(part.rhythm).forEach((t, i) => {
+          if (t === '-') { if (last) last.len += part.unit; return; }
+          last = null;
+          if (!(t in pick)) return;
+          last = { p, note: pick[t], len: part.unit, vel: 1 };
+          if (at >= from * 16) events[at + i * part.unit].push(last);
+        });
+      } else if (part.gen === 'arp') {
+        const tones = chordTones(bar, part.lo);
+        const pat = tokens(part.pattern);
+        for (let i = 0; i * part.unit < 16; i++) {
+          const t = pat[i % pat.length];
+          if (t === '.') continue;
+          const k = Number(t);
+          add(at + i * part.unit, tones[k % tones.length] + 12 * Math.floor(k / tones.length), part.unit, 1);
+        }
+      } else if (part.drums) {
+        const lastOfPhrase = bar % 8 === 7;
+        const kit = (lastOfPhrase && part.fill) ? part.fill : part.drums;
+        for (const [drum, pattern] of Object.entries(kit)) {
+          for (let i = 0; i < 16; i++) {
+            const ch = pattern[i];
+            if (ch === 'x' || ch === 'o') add(at + i, drum, 1, ch === 'x' ? 1 : 0.55);
+          }
+        }
+      }
+    }
+  });
+  song.compiled = { length, stepDur: 60 / song.bpm / 4, events };
+  return song.compiled;
+}
+
+// --- instruments ---
+// A "kit" holds the things each audio context needs once: noise and pulse waves
+function makeKit(ctx) {
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  let seed = 12345;
+  for (let i = 0; i < data.length; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; data[i] = seed / 0x3fffffff - 1; }
+  const pulse = duty => {                      // square-ish waves, like old game consoles
+    const n = 48, real = new Float32Array(n), imag = new Float32Array(n);
+    for (let k = 1; k < n; k++) real[k] = 2 * Math.sin(Math.PI * k * duty) / (Math.PI * k);
+    return ctx.createPeriodicWave(real, imag);
+  };
+  return { ctx, noise, pulse25: pulse(0.25), pulse12: pulse(0.125) };
+}
+
+const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
+
+// One note: oscillators -> volume envelope -> out
+function tone(k, out, t, freq, dur, vel, o) {
+  const ctx = k.ctx;
+  const env = ctx.createGain();
+  const peak = vel * (o.level || 1);
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(peak, t + o.a);
+  if (o.sus < 1) env.gain.setTargetAtTime(peak * o.sus, t + o.a, o.dec / 3);
+  const end = Math.max(t + o.a, t + dur - 0.01);
+  env.gain.setTargetAtTime(0, end, o.rel / 3);
+  env.connect(out);
+  const stopAt = end + o.rel * 1.6 + 0.02;
+  const oscs = o.oscs || [{}];
+  oscs.forEach((spec, i) => {
+    const osc = ctx.createOscillator();
+    const wave = spec.wave || o.wave;
+    if (wave === 'pulse25') osc.setPeriodicWave(k.pulse25);
+    else if (wave === 'pulse12') osc.setPeriodicWave(k.pulse12);
+    else osc.type = wave || 'triangle';
+    osc.frequency.value = freq * (spec.mult || 1);
+    if (spec.detune) osc.detune.value = spec.detune;
+    let node = osc;
+    if (spec.level != null) { const g = ctx.createGain(); g.gain.value = spec.level; osc.connect(g); node = g; }
+    node.connect(env);
+    if (o.vibrato) {                            // gentle wobble that fades in
+      const lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = 5.2;
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.linearRampToValueAtTime(freq * o.vibrato, t + 0.35);
+      lfo.connect(depth); depth.connect(osc.frequency);
+      lfo.start(t); lfo.stop(stopAt);
+    }
+    osc.start(t);
+    osc.stop(stopAt);
+    if (i === 0) osc.onended = () => env.disconnect();
+  });
+}
+
+// A burst of noise through a filter, for drums
+function noiseHit(k, out, t, vel, type, freq, q, decay, len) {
+  const ctx = k.ctx;
+  const src = ctx.createBufferSource();
+  src.buffer = k.noise;
+  const filter = ctx.createBiquadFilter();
+  filter.type = type; filter.frequency.value = freq; filter.Q.value = q;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(vel, t);
+  env.gain.setTargetAtTime(0, t + 0.002, decay);
+  src.connect(filter); filter.connect(env); env.connect(out);
+  src.start(t, (t * 7.3) % 0.6);
+  src.stop(t + len);
+  src.onended = () => env.disconnect();
+}
+
+const INSTRUMENTS = {
+  lead:    (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'pulse25', a: 0.008, dec: 0.25, sus: 0.6, rel: 0.07, level: 0.9 }),
+  pluck:   (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'pulse12', a: 0.003, dec: 0.12, sus: 0, rel: 0.05 }),
+  harp:    (k, o, t, f, d, v) => tone(k, o, t, f, Math.max(d, 0.3), v, { a: 0.003, dec: 0.5, sus: 0, rel: 0.3, oscs: [{}, { wave: 'sine', mult: 2, level: 0.3 }] }),
+  flute:   (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'sine', a: 0.05, dec: 0.3, sus: 0.8, rel: 0.12, vibrato: 0.006, oscs: [{}, { wave: 'triangle', level: 0.25 }] }),
+  bell:    (k, o, t, f, d, v) => tone(k, o, t, f, Math.min(1.6, d + 0.6), v, { wave: 'sine', a: 0.003, dec: 0.9, sus: 0, rel: 0.6, oscs: [{}, { mult: 2, level: 0.22 }, { mult: 4.01, level: 0.05 }] }),
+  pad:     (k, o, t, f, d, v) => tone(k, o, t, f, d, v * 0.5, { a: 0.45, dec: 1.2, sus: 0.8, rel: 0.7, oscs: [{ detune: -7 }, { detune: 7 }] }),
+  synpad:  (k, o, t, f, d, v) => tone(k, o, t, f, d, v * 0.5, { wave: 'sawtooth', a: 0.3, dec: 1, sus: 0.8, rel: 0.5, oscs: [{ detune: -9 }, { detune: 9 }] }),
+  synlead: (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.01, dec: 0.3, sus: 0.7, rel: 0.1, vibrato: 0.004, oscs: [{ wave: 'sawtooth', level: 0.6 }, { wave: 'pulse25', detune: 6, level: 0.5 }] }),
+  bass:    (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'triangle', a: 0.005, dec: 0.3, sus: 0.7, rel: 0.05 }),
+  sub:     (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.01, dec: 0.4, sus: 0.8, rel: 0.1, oscs: [{ wave: 'sine' }, { wave: 'triangle', mult: 2, level: 0.25 }] }),
+  sawbass: (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'sawtooth', a: 0.004, dec: 0.15, sus: 0.6, rel: 0.04 }),
+  // drums (the note number is ignored)
+  k:  (k, o, t, f, d, v) => {                  // kick: a quick drop in pitch
+    const ctx = k.ctx, osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.11);
+    env.gain.setValueAtTime(v, t);
+    env.gain.setTargetAtTime(0, t + 0.02, 0.07);
+    osc.connect(env); env.connect(o);
+    osc.start(t); osc.stop(t + 0.4);
+    osc.onended = () => env.disconnect();
+  },
+  s:  (k, o, t, f, d, v) => {                  // snare: noise plus a short tone
+    noiseHit(k, o, t, v * 0.7, 'bandpass', 1900, 0.8, 0.045, 0.3);
+    tone(k, o, t, 185, 0.02, v * 0.35, { a: 0.001, dec: 0.05, sus: 0, rel: 0.04 });
+  },
+  h:  (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.32, 'highpass', 7500, 0.7, 0.012, 0.1),
+  oh: (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.28, 'highpass', 7000, 0.7, 0.06, 0.35),
+  sh: (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.3, 'bandpass', 5500, 1.2, 0.02, 0.12),
+  r:  (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.5, 'bandpass', 3200, 5, 0.01, 0.08),
+  b:  (k, o, t, f, d, v) => {                  // a bubble rising
+    const ctx = k.ctx, osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(380, t);
+    osc.frequency.exponentialRampToValueAtTime(1150, t + 0.09);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(v * 0.35, t + 0.01);
+    env.gain.setTargetAtTime(0, t + 0.05, 0.03);
+    osc.connect(env); env.connect(o);
+    osc.start(t); osc.stop(t + 0.25);
+    osc.onended = () => env.disconnect();
+  }
+};
+
+// --- playing a song ---
+// A player plays one song in a loop through its own volume, so two can
+// overlap while one fades into the other.
+function makePlayer(ctx, kit, name, out, startAt, fadeIn) {
+  const song = SONGS[name];
+  const { length, stepDur, events } = compileSong(song);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, startAt);
+  gain.gain.linearRampToValueAtTime(song.gain, startAt + Math.max(0.01, fadeIn));
+  gain.connect(out);
+  // each part gets its own volume, and maybe a filter and an echo
+  const buses = song.parts.map(part => {
+    const bus = ctx.createGain();
+    bus.gain.value = part.vol;
+    let end = bus;
+    if (part.lowpass) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = part.lowpass; f.Q.value = 0.5;
+      bus.connect(f); end = f;
+    }
+    end.connect(gain);
+    if (part.echo) {                           // echo `part.echo` beats later
+      const delay = ctx.createDelay(2), soft = ctx.createBiquadFilter(), fb = ctx.createGain(), wet = ctx.createGain();
+      delay.delayTime.value = part.echo * 60 / song.bpm;
+      soft.type = 'lowpass'; soft.frequency.value = 2400;
+      fb.gain.value = 0.3; wet.gain.value = 0.28;
+      end.connect(delay); delay.connect(soft); soft.connect(fb); fb.connect(delay); soft.connect(wet); wet.connect(gain);
+    }
+    return bus;
+  });
+  const player = {
+    name, gain, time: startAt, step: 0, stopAt: Infinity,
+    schedule(until) {
+      const now = ctx.currentTime;
+      until = Math.min(until, this.stopAt);
+      while (this.time < until) {
+        if (this.time >= now - 0.02) {         // skip anything already in the past
+          for (const e of events[this.step]) {
+            const part = song.parts[e.p];
+            const play = INSTRUMENTS[part.inst || e.note];
+            if (play) play(kit, buses[e.p], this.time, typeof e.note === 'number' ? midiHz(e.note) : 0, e.len * stepDur, e.vel);
+          }
+        }
+        this.time += stepDur;
+        this.step = (this.step + 1) % length;
+      }
+    },
+    stop(at, fade) {
+      if (this.stopAt !== Infinity) return;
+      this.stopAt = at + fade;
+      gain.gain.cancelScheduledValues(at);
+      gain.gain.setValueAtTime(gain.gain.value, at);
+      gain.gain.linearRampToValueAtTime(0, at + fade);
+    },
+    finished(now) { return now > this.stopAt + 2.5; },   // echoes have died away
+    disconnect() { try { gain.disconnect(); } catch (e) {} }
+  };
+  return player;
+}
+
+// --- the game's music: which song, how loud ---
+const flagOn = key => { try { return localStorage.getItem(key) !== '0'; } catch (e) { return true; } };
+let musicOn = flagOn('sunsetFlight.music');
+let sfxOn = flagOn('sunsetFlight.sfx');
+const isPercent = v => /^\d{1,3}$/.test(v) && Number(v) <= 100;
+let musicVol = Number(readSetting('musicVol', '100', isPercent));   // 0-100
+let sfxVol = Number(readSetting('sfxVol', '100', isPercent));
+let musicMaster = null;
+const musicGain = () => MUSIC_VOLUME * (musicVol / 100) ** 2;
+let musicKit = null, musicIn = null, duckFilter = null, duckGain = null;
+let players = [];
+let duckLevel = -1;
+let suspendedForHiding = false;
+
+function musicChain() {
+  if (musicIn) return;
+  musicKit = makeKit(audio);
+  musicIn = audio.createGain();
+  duckFilter = audio.createBiquadFilter();
+  duckFilter.type = 'lowpass';
+  duckFilter.frequency.value = 20000;
+  duckGain = audio.createGain();
+  const master = audio.createGain();
+  master.gain.value = musicGain();
+  musicMaster = master;
+  musicIn.connect(duckFilter); duckFilter.connect(duckGain); duckGain.connect(master); master.connect(audio.destination);
+}
+
+// The song the game should be playing right now (null = silence)
+function wantedSong() {
+  if (!musicOn || musicVol === 0 || state === 'dead') return null;
+  if (state === 'menu') return 'menu';
+  return WORLD_SONGS[shownWorld(worldIndex)] || 'sunset';
+}
+
+// How muffled the music is: 1 when paused, easing back during the countdown
+function wantedDuck() {
+  if (state === 'paused') return 1;
+  if (state === 'countdown') return clamp(countdownLeft / COUNTDOWN_SECONDS, 0, 1);
+  return 0;
+}
+
+function musicTick() {
+  if (!audio || audio.state !== 'running') return;
+  try {
+    musicChain();
+    const now = audio.currentTime;
+    const playing = players.find(p => p.stopAt === Infinity);
+    const want = wantedSong();
+    if ((playing ? playing.name : null) !== want) {
+      const worldToWorld = playing && want && playing.name !== 'menu' && want !== 'menu';
+      const fade = worldToWorld ? FADE_TIME : want ? 1.0 : 0.6;
+      if (playing) playing.stop(now, fade);
+      if (want) players.push(makePlayer(audio, musicKit, want, musicIn, now + 0.05, playing ? fade : 1.5));
+    }
+    for (const p of players) p.schedule(now + LOOKAHEAD);
+    players = players.filter(p => { if (!p.finished(now)) return true; p.disconnect(); return false; });
+    const duck = wantedDuck();
+    if (duck !== duckLevel && (Math.abs(duck - duckLevel) > 0.01 || duck === 0 || duck === 1)) {
+      duckLevel = duck;
+      duckGain.gain.setTargetAtTime(1 - 0.55 * duck, now, 0.08);
+      duckFilter.frequency.setTargetAtTime(20000 * Math.pow(700 / 20000, duck), now, 0.08);
+    }
+  } catch (e) { console.warn('Music problem:', e); }   // music going wrong never stops the game
+}
+setInterval(musicTick, 50);
+
+// Short tune when the game over screen appears (brighter for a new best)
+function playGameOverTune(kit, out, t, newBest) {
+  const notes = newBest
+    ? [['E5', 0, 0.12], ['G#5', 0.12, 0.12], ['B5', 0.24, 0.12], ['E6', 0.36, 0.9], ['B5', 0.36, 0.9], ['G#5', 0.36, 0.9]]
+    : [['B5', 0, 0.16], ['G#5', 0.18, 0.16], ['E5', 0.36, 0.16], ['F#5', 0.56, 0.9]];
+  for (const [n, at, len] of notes) INSTRUMENTS.bell(kit, out, t + at, midiHz(noteNum(n)), len, 0.6);
+  INSTRUMENTS.sub(kit, out, t + (newBest ? 0.36 : 0.56), midiHz(noteNum(newBest ? 'E3' : 'B2')), 0.9, 0.5);
+}
+function gameOverTune(newBest) {
+  if (!musicOn || !audio || audio.state !== 'running') return;
+  try {
+    musicChain();
+    const bus = audio.createGain();
+    bus.gain.value = 1.4;
+    bus.connect(musicIn);
+    playGameOverTune(musicKit, bus, audio.currentTime + 0.05, newBest);
+    setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 4000);
+  } catch (e) { console.warn('Music problem:', e); }
+}
+
+// Stop all sound while the game is hidden (another tab or app), carry on when it's back
+document.addEventListener('visibilitychange', () => {
+  if (!audio) return;
+  if (document.hidden) {
+    if (audio.state === 'running') { suspendedForHiding = true; audio.suspend().catch(() => {}); }
+  } else if (suspendedForHiding) {
+    suspendedForHiding = false;
+    audio.resume().catch(() => {});
+  }
+});
+// Browsers only allow sound after a tap, click or key press, so any of them starts it
+// (iPhones only count the end of a tap, so that's listened for too)
+for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(type, () => unlockAudio(), { capture: true, passive: true });
+}
+
+function setMusic(on) {
+  musicOn = on;
+  try { localStorage.setItem('sunsetFlight.music', on ? '1' : '0'); } catch (e) {}
+  showSoundSettings();
+  musicTick();
+}
+function setSfx(on) {
+  sfxOn = on;
+  try { localStorage.setItem('sunsetFlight.sfx', on ? '1' : '0'); } catch (e) {}
+  showSoundSettings();
+}
+function setMusicVolume(v) {
+  musicVol = clamp(Math.round(v), 0, 100);
+  saveSetting('musicVol', musicVol);
+  if (musicMaster) musicMaster.gain.setTargetAtTime(musicGain(), audio.currentTime, 0.05);
+  showSoundSettings();
+}
+function setSfxVolume(v) {
+  sfxVol = clamp(Math.round(v), 0, 100);
+  saveSetting('sfxVol', sfxVol);
+  if (sfxBus) sfxBus.gain.value = (sfxVol / 100) ** 2;
+  showSoundSettings();
+}
+function showSoundSettings() {
+  const sw = (id, on) => { const b = document.getElementById(id); if (b) { b.setAttribute('aria-checked', String(on)); b.textContent = on ? 'On' : 'Off'; } };
+  const vol = (id, v) => { const r = document.getElementById(id), o = document.getElementById(id + 'Out'); if (r) r.value = v; if (o) o.textContent = v + '%'; };
+  sw('swMusic', musicOn); sw('swSfx', sfxOn);
+  vol('volMusic', musicVol); vol('volSfx', sfxVol);
 }
 
 function die(cause) {
@@ -1004,6 +2004,7 @@ function pauseGame() {
   pauseCoins.textContent = runCoins;
   pauseEl.hidden = false;
   saveRun();
+  syncSoon();                         // coins from this run so far go online
   resumeBtn.focus({ preventScroll: true });
 }
 
@@ -1036,10 +2037,8 @@ function updateCountdown(dt) {
 
 // Leaving a paused run ends it: your best score still counts
 function quitRun() {
-  if (score > best) {
-    best = score;
-    try { localStorage.setItem('sunsetFlight.best', String(best)); } catch (e) {}
-  }
+  if (score > best) best = score;
+  saveProgress(true);
   clearSavedRun();
   showMenu();
 }
@@ -1062,9 +2061,11 @@ function cleanPillar(p) {
 function restoreRun(r) {
   if (!r || typeof r !== 'object' || !Number.isInteger(r.character) || !CHARACTERS[r.character] ||
       !Array.isArray(r.pillars) || !r.player || typeof r.player !== 'object') return false;
+  if (!isUnlocked(r.character)) return false;   // e.g. paused as admin, then admin turned off
   const cleaned = r.pillars.slice(0, 40).map(cleanPillar).filter(Boolean);
   select(r.character);
   loadCharacter(selected);
+  clearTrail();
   player.x = Math.floor(W * 0.3);
   // put you back at the same spot among the pillars, even on a different screen size
   scrollX = Number.isFinite(r.playerWX) ? r.playerWX - player.x : finite(r.scrollX);
@@ -1093,14 +2094,14 @@ function restoreRun(r) {
 
 // short beep for each number of the countdown
 function blip() {
-  if (!audio || audio.state !== 'running') return;
+  if (!audio || audio.state !== 'running' || !sfxOn) return;
   try {
   const t = audio.currentTime;
   const volume = audio.createGain();
   volume.gain.setValueAtTime(0.0001, t);
   volume.gain.exponentialRampToValueAtTime(0.12, t + 0.005);
   volume.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-  volume.connect(audio.destination);
+  volume.connect(sfxOut());
   const osc = audio.createOscillator();
   osc.type = 'triangle';
   osc.frequency.value = 659.3;        // E5, same key as the ding
@@ -1116,13 +2117,12 @@ function showGameOver() {
   overSprite.style.backgroundImage = `url('${spritePath(CHARACTERS[selected])}')`;
   overText.textContent = deathCause === 'ground' ? 'You hit the ground' : 'You hit a pillar';
   const isNewBest = score > best;
-  if (isNewBest) {
-    best = score;
-    try { localStorage.setItem('sunsetFlight.best', String(best)); } catch (e) {}
-  }
+  if (isNewBest) best = score;
+  saveProgress(true);                 // best score and coins go to your account
   overScore.textContent = score;
   overBest.textContent = best;
   newBestEl.hidden = !isNewBest;
+  gameOverTune(isNewBest);
   overCoins.textContent = '+' + runCoins + (runCoins === 1 ? ' coin' : ' coins');
   overCoinTotal.textContent = '(' + coins + ' total)';
   scoreEl.hidden = true;
@@ -1145,7 +2145,7 @@ function drawPlayer(t) {
     const cell = playerImg.naturalHeight;                     // 256
     screen.imageSmoothingEnabled = true;
     screen.imageSmoothingQuality = 'high';
-    screen.drawImage(playerImg, frame * cell, 0, cell, cell, -size / 2, -size / 2, size, size);
+    screen.drawImage(art(playerImg), frame * cell, 0, cell, cell, -size / 2, -size / 2, size, size);
   } else {
     // the image couldn't load: draw a simple round stand-in the size of the hitbox
     const r = HIT_RADIUS * SCALE * 1.15;
@@ -1254,8 +2254,9 @@ function drawImageWorld(w, sx) {
     const bottom = (skyBottom + 10) * SCALE;
     const s = Math.max(k, cw / bg.naturalWidth, bottom / bg.naturalHeight);
     const bw = bg.naturalWidth * s, bh = bg.naturalHeight * s;
-    screen.drawImage(bg, Math.round((cw - bw) / 2), Math.round(bottom - bh), Math.round(bw), Math.round(bh));
+    screen.drawImage(art(bg), Math.round((cw - bw) / 2), Math.round(bottom - bh), Math.round(bw), Math.round(bh));
   }
+  if (highContrast) dimBackground(screen, cw, skyBottom * SCALE);
 
   // pillars: the hanging one ends at the top of the gap, the rising one starts at the bottom
   const up = w.img.Upper, lo = w.img.Lower;
@@ -1265,15 +2266,16 @@ function drawImageWorld(w, sx) {
     screen.rect(0, 0, cw, skyBottom * SCALE);          // pillar bottoms stay hidden behind the floor, even mid-fade
     screen.clip();
     const pw = Math.round(96 * k), ph = Math.round(480 * k), piece = Math.round(360 * k);
+    const upArt = art(up), loArt = art(lo);
     for (const p of pillars) {
       const left = Math.round((p.wx - sx + PILLAR_W / 2) * SCALE - pw / 2);
       if (left > cw || left + pw < 0) continue;
       let y = Math.round((p.gapY - GAP / 2) * SCALE) - ph;
-      screen.drawImage(up, left, y, pw, ph);
-      while (y > 0) { y -= piece; screen.drawImage(up, 0, 0, 96, 360, left, y, pw, piece); }       // extra shaft on tall screens
+      screen.drawImage(upArt, left, y, pw, ph);
+      while (y > 0) { y -= piece; screen.drawImage(upArt, 0, 0, 96, 360, left, y, pw, piece); }       // extra shaft on tall screens
       let yb = Math.round((p.gapY + GAP / 2) * SCALE);
-      screen.drawImage(lo, left, yb, pw, ph);
-      for (let y2 = yb + ph; y2 < skyBottom * SCALE; y2 += piece) screen.drawImage(lo, 0, 120, 96, 360, left, y2, pw, piece);
+      screen.drawImage(loArt, left, yb, pw, ph);
+      for (let y2 = yb + ph; y2 < skyBottom * SCALE; y2 += piece) screen.drawImage(loArt, 0, 120, 96, 360, left, y2, pw, piece);
     }
     screen.restore();
   }
@@ -1284,7 +2286,7 @@ function drawImageWorld(w, sx) {
     const tile = fl.naturalWidth * k;
     const offset = ((sx * SCALE) % tile + tile) % tile;
     for (let x = -offset; x < cw; x += tile) {
-      screen.drawImage(fl, Math.round(x), skyBottom * SCALE, Math.ceil(tile) + 1, GROUND_H * SCALE);
+      screen.drawImage(art(fl), Math.round(x), skyBottom * SCALE, Math.ceil(tile) + 1, GROUND_H * SCALE);
     }
   }
 }
@@ -1297,10 +2299,43 @@ function drawSunsetWorld(t, sx) {
   drawTiled(mountainLayer, scrollX * 0.1, 0);   // far away: moves slowly
   drawTiled(hillLayer, scrollX * 0.25, 0);
   drawTiled(forestLayer, scrollX * 0.5, 0);
+  if (highContrast) dimBackground(ctx, W, skyBottom);
   for (const p of pillars) drawPillarPair(p, p.wx - sx);
   drawTiled(groundLayer, sx, skyBottom - 4);    // same speed as the pillars
   screen.imageSmoothingEnabled = false;
   screen.drawImage(world, 0, 0, W * SCALE, H * SCALE);
+}
+
+// High contrast: darker background, and bright outlines on the pillars and coins
+function dimBackground(g, w, h) {
+  g.fillStyle = 'rgba(12, 8, 28, 0.5)';
+  g.fillRect(0, 0, w, h);
+}
+function drawContrastOutlines(sx) {
+  const s = SCALE, shape = pillarShape(), line = Math.max(2, Math.round(s * 0.8));
+  const stroke = draw => {                     // dark edge, then white line, so it shows on anything
+    screen.lineWidth = line + Math.max(2, s); screen.strokeStyle = '#0c0818'; draw();
+    screen.lineWidth = line; screen.strokeStyle = '#ffffff'; draw();
+  };
+  screen.save();
+  screen.beginPath();
+  screen.rect(0, 0, canvas.width, skyBottom * s);
+  screen.clip();
+  for (const p of pillars) {
+    for (const [bx, by, bw, bh] of pillarBoxes(p, sx, shape)) {
+      const top = Math.max(by, -2), h = by + bh - top;
+      if (h <= 0 || (bx + bw) * s < 0 || bx * s > canvas.width) continue;
+      stroke(() => screen.strokeRect(bx * s, top * s, bw * s, h * s));
+    }
+  }
+  screen.restore();
+  screen.save();
+  for (const p of pillars) {
+    if (!p.coin) continue;
+    const cx = (p.wx - sx + PILLAR_W / 2) * s, cy = (p.gapY + 0.5) * s;
+    stroke(() => { screen.beginPath(); screen.arc(cx, cy, 7 * s, 0, Math.PI * 2); screen.stroke(); });
+  }
+  screen.restore();
 }
 
 function drawWorld(i, t, sx, alpha) {
@@ -1312,6 +2347,15 @@ function drawWorld(i, t, sx, alpha) {
 }
 
 // ---------- Build / resize ----------
+// the sunset world's background layers (made again if the colour blind mode changes)
+function buildLayers() {
+  skyLayer = makeSky();
+  mountainLayer = makeMountains();
+  hillLayer = makeHills();
+  forestLayer = makeForest();
+  groundLayer = makeGround();
+}
+
 function buildScene() {
   const dpr = window.devicePixelRatio || 1;
   // a hidden or collapsed window can report 0 x 0: use a small stand-in size
@@ -1333,11 +2377,7 @@ function buildScene() {
   canvas.style.height = (H * SCALE / dpr) + 'px';
 
   skyBottom = H - GROUND_H;
-  skyLayer = makeSky();
-  mountainLayer = makeMountains();
-  hillLayer = makeHills();
-  forestLayer = makeForest();
-  groundLayer = makeGround();
+  buildLayers();
   buildSkyDetails();
 
   if (state === 'menu') fillPillars();
@@ -1402,6 +2442,8 @@ function render(t) {
     drawWorld(worldIndex, t, sx, 1);
   }
 
+  if (highContrast) drawContrastOutlines(sx);
+
   // 2. coins and sparkles, on their own pixel layer so they show in every world
   fxCtx.clearRect(0, 0, W, H);
   for (const p of pillars) if (p.coin) drawCoin(fxCtx, p.wx - sx + PILLAR_W / 2, p.gapY, t);
@@ -1410,7 +2452,9 @@ function render(t) {
   screen.drawImage(fx, 0, 0, W * SCALE, H * SCALE);
 
   // 3. the character, smooth and full resolution
+  if (state !== 'menu' && TIERS[CHARACTERS[selected].tier].trail) drawTrail(t, state === 'ready' ? Math.sin(t / 320) * 3 : 0);
   if (state !== 'menu') drawPlayer(t);
+  drawHitboxes(t);                    // admin hitbox view (off unless switched on)
 
   // 4. white flash when you crash
   if (flash > 0) {
@@ -1481,6 +2525,7 @@ const menuStats  = document.getElementById('menuStats');
 const menuBest   = document.getElementById('menuBest');
 const menuCoins  = document.getElementById('menuCoins');
 const coinsEl    = document.getElementById('coins');
+const coinPlusEl = document.getElementById('coinPlus');
 const coinCountEl   = document.getElementById('coinCount');
 const overCoins     = document.getElementById('overCoins');
 const overCoinTotal = document.getElementById('overCoinTotal');
@@ -1498,17 +2543,17 @@ const playBtn    = document.getElementById('play');
 const stageEl    = document.getElementById('stage');
 const lockIcon   = document.getElementById('lockIcon');
 const lockNote   = document.getElementById('lockNote');
-const tabClassic = document.getElementById('tabClassic');
-const tabGold    = document.getElementById('tabGold');
-const goldCount  = document.getElementById('goldCount');
+const tabButtons = [...document.querySelectorAll('.tab[data-tier]')];
+const perkEl     = document.getElementById('perk');
 const adminBadge = document.getElementById('adminBadge');
-const codeLayer  = document.getElementById('codeLayer');
 const codeForm   = document.getElementById('codeForm');
 const codeInput  = document.getElementById('codeInput');
 const codeMsg    = document.getElementById('codeMsg');
 const codeStatus = document.getElementById('codeStatus');
 const adminOffBtn = document.getElementById('adminOff');
-const codeBtn    = document.getElementById('codeBtn');
+const swHitbox   = document.getElementById('swHitbox');
+const hitboxRow  = document.getElementById('hitboxRow');
+swHitbox.addEventListener('click', () => setHitboxes(!showHitboxes));
 
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -1518,20 +2563,9 @@ async function sha256(text) {
 function showAdminStatus() {
   codeStatus.textContent = admin ? 'Admin mode is on: every character is unlocked.' : 'Enter the code to unlock every character.';
   adminOffBtn.hidden = !admin;
-}
-
-function openCode() {
-  codeInput.value = '';
-  codeMsg.textContent = '';
-  codeMsg.className = 'code-msg';
-  showAdminStatus();
-  codeLayer.hidden = false;
-  codeInput.focus();
-}
-
-function closeCode() {
-  codeLayer.hidden = true;
-  codeBtn.focus();
+  hitboxRow.hidden = !admin;
+  swHitbox.setAttribute('aria-checked', String(showHitboxes));
+  swHitbox.textContent = showHitboxes ? 'On' : 'Off';
 }
 
 function setAdmin(on) {
@@ -1540,6 +2574,7 @@ function setAdmin(on) {
     if (on) localStorage.setItem('sunsetFlight.admin', '1');
     else localStorage.removeItem('sunsetFlight.admin');
   } catch (e) {}
+  if (!on) setHitboxes(false);        // hitbox view is admin only
   renderGrid();                       // locks appear or disappear
   select(selected);
   showMenuBest();
@@ -1571,8 +2606,6 @@ codeForm.addEventListener('submit', async e => {
     codeInput.focus();
   }
 });
-codeBtn.addEventListener('click', openCode);
-document.getElementById('codeClose').addEventListener('click', closeCode);
 adminOffBtn.addEventListener('click', () => {
   setAdmin(false);
   codeMsg.textContent = 'Admin mode off';
@@ -1587,10 +2620,10 @@ function showMenuBest() {
   updatePlayButton();                 // coin total may have changed
 }
 
-// ---------- Character grid with Classic / Gold tabs ----------
+// ---------- Character grid with Classic / Gold / Diamond / Rainbow tabs ----------
 let tab = 'classic';
 let tiles = [];
-const tabOf = i => CHARACTERS[i].gold ? 'gold' : 'classic';
+const tabOf = i => CHARACTERS[i].tier;
 const inTab = t => CHARACTERS.map((c, i) => i).filter(i => tabOf(i) === t);
 
 // check each picture once; if it's missing, its tile shows the name instead
@@ -1611,24 +2644,28 @@ function renderGrid() {
     const c = CHARACTERS[i];
     checkSprite(c);
     const locked = !isUnlocked(i);
-    return `<button class="tile${c.gold ? ' gold' : ''}${locked ? ' locked' : ''}" role="option" data-i="${i}"` +
-      ` aria-label="${c.name}${locked ? ', locked, ' + c.price + ' coins' : ''}" aria-selected="${i === selected}">` +
+    return `<button class="tile tier-${c.tier}${locked ? ' locked' : ''}" role="option" data-i="${i}"` +
+      ` aria-label="${c.name}${c.coinTimes > 1 ? ', ' + c.coinTimes + ' times coins' : ''}${locked ? ', locked, ' + c.price + ' coins' : ''}" aria-selected="${i === selected}">` +
       (c.broken
         ? `<span class="tile-name">${c.name}</span>`
         : `<div class="sprite" style="background-image:url('${spritePath(c)}')"></div>`) +
+      (c.coinTimes > 1 ? `<span class="times" aria-hidden="true">x${c.coinTimes}</span>` : '') +
       (locked ? `<span class="price"><i class="coin-icon">${COIN_SVG}</i>${c.price}</span>` : '') +
       `</button>`;
   }).join('');
   tiles = [...grid.querySelectorAll('.tile')];
-  tabClassic.setAttribute('aria-selected', String(tab === 'classic'));
-  tabGold.setAttribute('aria-selected', String(tab === 'gold'));
-  goldCount.textContent = inTab('gold').filter(isUnlocked).length + '/' + inTab('gold').length;
+  for (const b of tabButtons) {
+    const t = b.dataset.tier;
+    b.setAttribute('aria-selected', String(tab === t));
+    const count = b.querySelector('small');
+    if (count) count.textContent = inTab(t).filter(isUnlocked).length + '/' + inTab(t).length;
+  }
 }
 
-// Switching tab jumps to the same animal in the other set (Fox <-> Gold Fox)
+// Switching tab jumps to the same animal in the other set (Fox -> Gold Fox -> Diamond Fox ...)
 function showTab(t) {
-  const n = CLASSIC.length;
-  select(t === 'gold' ? (selected % n) + n : selected % n);
+  const n = CLASSIC.length, k = TIER_ORDER.indexOf(t);
+  if (k >= 0) select(k * n + selected % n);
 }
 
 // arrows move through the characters in the tab you're on
@@ -1636,6 +2673,14 @@ function step(dir) {
   const list = inTab(tab);
   const pos = list.indexOf(selected);
   select(list[(pos + dir + list.length) % list.length]);
+}
+
+// the name under the picture, with a badge for Highland Cows that earn extra coins
+function showName(c, extra) {
+  nameEl.textContent = c.name + (extra || '');
+  perkEl.hidden = !(c.coinTimes > 1);
+  perkEl.textContent = c.coinTimes + 'x coins';
+  preview.setAttribute('aria-label', c.name + (c.coinTimes > 1 ? ', collects ' + c.coinTimes + ' times the coins' : ''));
 }
 
 function select(i) {
@@ -1649,15 +2694,14 @@ function select(i) {
   }
   const c = CHARACTERS[selected];
   preview.style.backgroundImage = `url('${spritePath(c)}')`;
-  preview.setAttribute('aria-label', c.name);
-  nameEl.textContent = c.name;
+  showName(c);
   updatePlayButton();
   if (isUnlocked(selected)) {         // only remember characters you can actually play
     try { localStorage.setItem('sunsetFlight.character', String(selected)); } catch (e) {}
   }
 }
 
-// The big button: Play, or Unlock for a gold character you haven't bought
+// The big button: Play, or Unlock for a shiny character you haven't bought
 function updatePlayButton() {
   const c = CHARACTERS[selected];
   const locked = !isUnlocked(selected);
@@ -1679,21 +2723,18 @@ function updatePlayButton() {
     : `You have ${coins} coins`;
 }
 
-// Spend coins on a gold character
+// Spend coins on a shiny character
 function buyCharacter(i) {
   const c = CHARACTERS[i];
   if (isUnlocked(i) || coins < c.price) return;
   coins -= c.price;
   unlocked.add(c.file);
-  try {
-    localStorage.setItem('sunsetFlight.coins', String(coins));
-    localStorage.setItem('sunsetFlight.unlocked', JSON.stringify([...unlocked]));
-  } catch (e) {}
+  saveProgress(true);
   coinSound();
   renderGrid();                       // tile loses its lock
   select(i);
   showMenuBest();
-  nameEl.textContent = c.name + ' unlocked!';
+  showName(c, ' unlocked!');
   pop(stageEl);
   playBtn.focus();
 }
@@ -1712,6 +2753,7 @@ function startGame() {
   pillarCount = 0;
   sparkles = [];
   setWorld(0);                        // every run starts in the first world
+  clearTrail();
   worldNameEl.hidden = true;
   coinCountEl.textContent = coins;
   coinsEl.hidden = false;
@@ -1758,8 +2800,7 @@ grid.addEventListener('click', e => {
 });
 document.getElementById('prev').addEventListener('click', () => step(-1));
 document.getElementById('next').addEventListener('click', () => step(1));
-tabClassic.addEventListener('click', () => showTab('classic'));
-tabGold.addEventListener('click', () => showTab('gold'));
+for (const b of tabButtons) b.addEventListener('click', () => showTab(b.dataset.tier));
 playBtn.addEventListener('click', () => {
   unlockAudio();
   if (isUnlocked(selected)) startGame();
@@ -1770,6 +2811,96 @@ toMenuBtn.addEventListener('click', leaveGameOver);
 pauseBtn.addEventListener('click', pauseGame);
 resumeBtn.addEventListener('click', () => { unlockAudio(); resumeGame(); });
 document.getElementById('quit').addEventListener('click', quitRun);
+// ---------- Settings ----------
+const settingsEl = document.getElementById('settings');
+const fontButtons = [...settingsEl.querySelectorAll('[data-font]')];
+let settingsOpener = null;
+let fontChoice = readSetting('font', 'pixel', v => ['pixel', 'clear', 'dyslexic'].includes(v));
+let bigText = readSetting('bigText', '0', isFlag) === '1';
+
+function openSettings(opener) {
+  settingsOpener = opener;
+  codeInput.value = '';
+  codeMsg.textContent = '';
+  codeMsg.className = 'code-msg';
+  showSettings();
+  showAdminStatus();
+  settingsEl.hidden = false;
+  settingsEl.scrollTop = 0;
+  document.getElementById('settingsTitle').focus();
+}
+function closeSettings() {
+  settingsEl.hidden = true;
+  codeInput.value = '';
+  if (settingsOpener && settingsOpener.offsetParent) settingsOpener.focus();
+}
+function showSettings() {
+  showSoundSettings();
+  const sw = (id, on) => { const b = document.getElementById(id); b.setAttribute('aria-checked', String(on)); b.textContent = on ? 'On' : 'Off'; };
+  for (const b of fontButtons) b.setAttribute('aria-checked', String(b.dataset.font === fontChoice));
+  sw('swBig', bigText);
+  sw('swContrast', highContrast);
+  sw('swCalm', reduceMotion);
+  document.getElementById('colourSel').value = colourMode;
+}
+// text settings are classes on the page (see the styles at the top)
+function applyText() {
+  const root = document.documentElement;
+  root.classList.toggle('font-clear', fontChoice === 'clear');
+  root.classList.toggle('font-dyslexic', fontChoice === 'dyslexic');
+  root.classList.toggle('text-big', bigText);
+  root.classList.toggle('calm', reduceMotion);
+  for (const m of COLOUR_MODES) root.classList.toggle('cvd-' + m, m === colourMode && m !== 'off');
+}
+function setColourMode(mode) {
+  if (!COLOUR_MODES.includes(mode)) mode = 'off';
+  colourMode = mode;
+  saveSetting('colour', mode);
+  tintCache = new Map();               // colours and pictures are made again in the new mode
+  artCache = new WeakMap();
+  if (W) buildLayers();
+  prepareArt();
+  applyText();
+  showSettings();
+}
+// get the recoloured pictures ready a few at a time, so worlds don't stutter when they first appear
+function prepareArt() {
+  if (colourMode === 'off') return;
+  const list = [playerImg];
+  for (const w of WORLDS) if (w.img) list.push(...Object.values(w.img));
+  const mode = colourMode;
+  let i = 0;
+  const next = () => {
+    if (colourMode !== mode || i >= list.length) return;
+    const img = list[i++];
+    if (img && img.complete) art(img);
+    else if (img) img.addEventListener('load', () => { if (colourMode === mode) art(img); }, { once: true });
+    setTimeout(next, 40);
+  };
+  next();
+}
+
+document.getElementById('settingsBtn').addEventListener('click', e => openSettings(e.currentTarget));
+document.getElementById('pauseSettings').addEventListener('click', e => openSettings(e.currentTarget));
+document.getElementById('settingsDone').addEventListener('click', closeSettings);
+settingsEl.addEventListener('click', e => { if (e.target === settingsEl) closeSettings(); });   // tap outside the card
+document.getElementById('swMusic').addEventListener('click', () => { unlockAudio(); setMusic(!musicOn); });
+document.getElementById('swSfx').addEventListener('click', () => { unlockAudio(); setSfx(!sfxOn); if (sfxOn) ding(); });
+document.getElementById('volMusic').addEventListener('input', e => { unlockAudio(); setMusicVolume(Number(e.target.value)); });
+document.getElementById('volSfx').addEventListener('input', e => setSfxVolume(Number(e.target.value)));
+document.getElementById('volSfx').addEventListener('change', () => { unlockAudio(); ding(); });   // hear the new level
+for (const b of fontButtons) b.addEventListener('click', () => {
+  fontChoice = b.dataset.font;
+  saveSetting('font', fontChoice);
+  applyText(); showSettings();
+});
+document.getElementById('swBig').addEventListener('click', () => { bigText = !bigText; saveSetting('bigText', bigText ? 1 : 0); applyText(); showSettings(); });
+document.getElementById('colourSel').addEventListener('change', e => setColourMode(e.target.value));
+document.getElementById('swContrast').addEventListener('click', () => { highContrast = !highContrast; saveSetting('contrast', highContrast ? 1 : 0); showSettings(); });
+document.getElementById('swCalm').addEventListener('click', () => { reduceMotion = !reduceMotion; saveSetting('calm', reduceMotion ? 1 : 0); applyText(); showSettings(); });
+applyText();
+prepareArt();
+showSoundSettings();
 
 // Pause by itself if you switch tab, app or window mid-run
 function autoPause() {
@@ -1787,10 +2918,20 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 window.addEventListener('keydown', e => {
-  if (!codeLayer.hidden) {
-    if (e.key === 'Escape') closeCode();
-    return;                           // typing a code shouldn't move the character picker
+  if (!accountEl.hidden) return;      // typing a username or password
+  if (!boardEl.hidden || !sheetEl.hidden) {
+    if (e.key === 'Escape') { closeBoard(); closeSheet(); }
+    return;
   }
+  if (!settingsEl.hidden) {
+    if (e.key === 'Escape') closeSettings();
+    return;                           // keys work the Settings (and typing a code), not the game
+  }
+  if (admin && state !== 'menu' && (e.key === 'h' || e.key === 'H') && !e.repeat) {
+    setHitboxes(!showHitboxes);       // admin: show / hide hitboxes mid-game
+    return;
+  }
+  if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { setMusic(!musicOn); return; }
   if (state === 'menu') {
     if (e.key === 'ArrowLeft')  { step(-1); e.preventDefault(); }
     if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
@@ -1840,6 +2981,7 @@ function start(saved) {
     clearSavedRun();
     try { state = 'menu'; renderGrid(); select(0); showMenu(); } catch (e) {}
   }
+  initAccounts();                     // signed in? if not, ask for a username and password
 }
 
 function startUp(saved) {
@@ -1864,6 +3006,472 @@ window.addEventListener('resize', () => {
   try { buildScene(); } catch (err) { console.error('Sunset Flight: resize failed', err); }
 });
 requestAnimationFrame(loop);
+
+// =====================================================================
+//   ACCOUNTS, SAVED PROGRESS AND LEADERBOARDS
+//   Players make an account (username + password) the first time they open
+//   the game and stay signed in until they sign out. Best score, coins and
+//   gold unlocks are saved to the account, so they follow the player to any
+//   device, and everyone's scores go on the two leaderboards.
+//
+//   Online accounts use Firebase (settings in firebase-config.js). With no
+//   settings the game runs in PRACTICE MODE, which works the same way but
+//   only on this device.
+// =====================================================================
+const NAME_RULE = /^[A-Za-z0-9_]{3,15}$/;
+const EMAIL_DOMAIN = 'players.sunsetflight.example';   // usernames become logins like spencer@players.sunsetflight.example
+const BOARD_SIZE = 50;               // players shown on each leaderboard
+
+let cloud = null;                    // the account system in use
+let account = null;                  // { uid, name } while signed in
+
+const accountEl  = document.getElementById('account');
+const accountForm = document.getElementById('accountForm');
+const userInput  = document.getElementById('userInput');
+const passInput  = document.getElementById('passInput');
+const pass2Input = document.getElementById('pass2Input');
+const pass2Row   = document.getElementById('pass2Row');
+const accountMsg = document.getElementById('accountMsg');
+const accountSubmit = document.getElementById('accountSubmit');
+const modeNewBtn = document.getElementById('modeNew');
+const modeLoginBtn = document.getElementById('modeLogin');
+const sheetEl    = document.getElementById('accountSheet');
+const boardEl    = document.getElementById('board');
+const boardList  = document.getElementById('boardList');
+const boardStatus = document.getElementById('boardStatus');
+const boardRetry = document.getElementById('boardRetry');
+const accountNameEl = document.getElementById('accountName');
+
+// small storage helpers (storage can be unavailable: then they do nothing)
+const localGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const localSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const localDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+// ---------- saving progress ----------
+// Saves on this device straight away and marks it as "not online yet".
+// With sync = true it also sends it to the account (when there's internet).
+let changeCount = 0;
+function saveProgress(sync = false) {
+  changeCount++;
+  earned = Math.max(earned, coins);
+  localSet('sunsetFlight.best', String(best));
+  localSet('sunsetFlight.coins', String(coins));
+  localSet('sunsetFlight.earned', String(earned));
+  localSet('sunsetFlight.unlocked', JSON.stringify([...unlocked]));
+  localSet('sunsetFlight.dirty', '1');
+  if (sync) syncSoon();
+}
+
+function resetLocalProgress() {
+  best = 0; coins = 0; earned = 0; unlocked = new Set();
+  ['best', 'coins', 'earned', 'unlocked', 'dirty', 'carry'].forEach(k => localDel('sunsetFlight.' + k));
+  refreshProgressUI();
+}
+
+function refreshProgressUI() {
+  renderGrid();
+  if (!isUnlocked(selected)) select(0); else select(selected);
+  showMenuBest();
+}
+
+// ---------- practice mode: accounts kept on this device only ----------
+function makePracticeCloud() {
+  const ACC = 'sunsetFlight.practice.accounts', PLAYERS = 'sunsetFlight.practice.players', SESSION = 'sunsetFlight.practice.session';
+  const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+  const write = (k, v) => localSet(k, JSON.stringify(v));
+  const fail = code => { const e = new Error(code); e.code = code; throw e; };
+  const hash = (name, pass) => sha256('sunset-flight:' + name.toLowerCase() + ':' + pass);   // passwords are never stored as typed
+  return {
+    mode: 'practice',
+    async current() {
+      const uid = read(SESSION).uid;
+      const acc = Object.values(read(ACC)).find(a => a && a.uid === uid);
+      return acc ? { uid: acc.uid, name: acc.name } : null;
+    },
+    async signUp(name, pass) {
+      const all = read(ACC), key = name.toLowerCase();
+      if (all[key]) fail('taken');
+      const uid = 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      all[key] = { uid, name, hash: await hash(name, pass) };
+      write(ACC, all);
+      write(SESSION, { uid });
+      return { uid, name };
+    },
+    async logIn(name, pass) {
+      const acc = read(ACC)[name.toLowerCase()];
+      if (!acc || acc.hash !== await hash(name, pass)) fail('wrong');
+      write(SESSION, { uid: acc.uid });
+      return { uid: acc.uid, name: acc.name };
+    },
+    async signOut() { localDel(SESSION); },
+    async load(uid) { return read(PLAYERS)[uid] || null; },
+    async save(uid, data) { const all = read(PLAYERS); all[uid] = data; write(PLAYERS, all); },
+    async top(field, n) {
+      return Object.entries(read(PLAYERS)).map(([uid, d]) => ({ uid, ...d }))
+        .sort((a, b) => (b[field] || 0) - (a[field] || 0)).slice(0, n);
+    },
+    async rankOf(field, value) {
+      return Object.values(read(PLAYERS)).filter(d => (d[field] || 0) > value).length + 1;
+    }
+  };
+}
+
+// ---------- online mode: Firebase ----------
+async function makeFirebaseCloud(config) {
+  const fb = await import('./lib/firebase.js');
+  const app = fb.initializeApp(config);
+  const auth = fb.initializeAuth(app, { persistence: [fb.indexedDBLocalPersistence, fb.browserLocalPersistence] });
+  const db = fb.getFirestore(app);
+  try { fb.setLogLevel('silent'); } catch (e) {}   // the game reports problems itself
+  if (config.useEmulator) {           // only used for testing
+    fb.connectAuthEmulator(auth, config.useEmulator.auth, { disableWarnings: true });
+    if (config.useEmulator.firestore) fb.connectFirestoreEmulator(db, config.useEmulator.firestore.host, config.useEmulator.firestore.port);
+  }
+  const loginFor = name => name.toLowerCase() + '@' + EMAIL_DOMAIN;
+  const toUser = u => u ? { uid: u.uid, name: u.displayName || (u.email || '').split('@')[0] } : null;
+  const codes = {
+    'auth/email-already-in-use': 'taken', 'auth/invalid-credential': 'wrong', 'auth/wrong-password': 'wrong',
+    'auth/user-not-found': 'wrong', 'auth/invalid-login-credentials': 'wrong', 'auth/weak-password': 'weak',
+    'auth/network-request-failed': 'offline', 'auth/too-many-requests': 'slow', 'auth/invalid-email': 'badname',
+    'auth/operation-not-allowed': 'setup', 'auth/invalid-api-key': 'setup', 'auth/api-key-not-valid': 'setup',
+    'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'setup', 'auth/configuration-not-found': 'setup',
+    'unavailable': 'offline', 'permission-denied': 'denied'
+  };
+  const tidy = e => {
+    const x = new Error(e && e.message);
+    x.code = codes[e && e.code] || (e && e.code) || 'unknown';
+    // no connection shows up as "Failed to fetch"
+    if (x.code === 'unknown' && (/fetch|network/i.test(String(e && e.message)) || navigator.onLine === false)) x.code = 'offline';
+    x.original = e;
+    return x;
+  };
+  const wrap = fn => async (...args) => { try { return await fn(...args); } catch (e) { throw tidy(e); } };
+  // the signed-in player is remembered on the device, so this works offline too
+  const firstUser = new Promise(resolve => { const off = fb.onAuthStateChanged(auth, u => { off(); resolve(u); }); });
+  return {
+    mode: 'online',
+    current: wrap(async () => { await firstUser; return toUser(auth.currentUser); }),
+    signUp: wrap(async (name, pass) => {
+      const cred = await fb.createUserWithEmailAndPassword(auth, loginFor(name), pass);
+      try { await fb.updateProfile(cred.user, { displayName: name }); } catch (e) {}
+      return { uid: cred.user.uid, name };
+    }),
+    logIn: wrap(async (name, pass) => toUser((await fb.signInWithEmailAndPassword(auth, loginFor(name), pass)).user)),
+    signOut: wrap(async () => { await fb.signOut(auth); }),
+    load: wrap(async uid => { const snap = await fb.getDoc(fb.doc(db, 'players', uid)); return snap.exists() ? snap.data() : null; }),
+    save: wrap(async (uid, data) => { await fb.setDoc(fb.doc(db, 'players', uid), { ...data, updated: fb.serverTimestamp() }); }),
+    top: wrap(async (field, n) => {
+      const snap = await fb.getDocs(fb.query(fb.collection(db, 'players'), fb.orderBy(field, 'desc'), fb.limit(n)));
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    }),
+    rankOf: wrap(async (field, value) => {
+      const snap = await fb.getCount(fb.query(fb.collection(db, 'players'), fb.where(field, '>', value)));
+      return snap.data().count + 1;
+    })
+  };
+}
+
+// ---------- starting up ----------
+async function initAccounts() {
+  const config = window.FIREBASE_CONFIG;
+  try {
+    cloud = (config && config.apiKey) ? await makeFirebaseCloud(config) : makePracticeCloud();
+  } catch (err) {
+    // the online part couldn't start (e.g. a file missing): keep the game playable on this device
+    console.error('Sunset Flight: online accounts could not start, using practice mode', err);
+    cloud = makePracticeCloud();
+  }
+  const check = cloud.current().catch(err => { console.error('Sunset Flight: could not check who is signed in', err); return null; });
+  // normally this takes a moment; if the phone is being very slow, show the
+  // sign-in screen anyway, and sign straight in if the answer comes later
+  const first = await Promise.race([check, new Promise(resolve => setTimeout(() => resolve('slow'), 6000))]);
+  if (first === 'slow') {
+    showAccountScreen();
+    const user = await check;
+    if (user && !account) await signedIn(user);
+    return;
+  }
+  if (first) await signedIn(first);
+  else showAccountScreen();
+}
+
+// ---------- after signing in (or opening the game while signed in) ----------
+async function signedIn(user) {
+  account = user;
+  const owner = localGet('sunsetFlight.owner');
+  if (owner !== user.uid) {
+    const fromBeforeAccounts = !owner && localGet('sunsetFlight.migrated') !== '1';
+    const fromPracticeMode = owner && owner.startsWith('p_') && cloud.mode === 'online' && localGet('sunsetFlight.migratedOnline') !== '1';
+    if (fromBeforeAccounts || fromPracticeMode) {
+      // progress made on this device before accounts existed moves into this account (only once)
+      saveProgress();
+      localSet('sunsetFlight.carry', '1');
+    } else {
+      resetLocalProgress();           // someone else's progress (or none): start from this account's
+      clearSavedRun();
+      if (state !== 'menu') showMenu();
+    }
+    localSet('sunsetFlight.owner', user.uid);
+    localSet('sunsetFlight.migrated', '1');
+    if (cloud.mode === 'online') localSet('sunsetFlight.migratedOnline', '1');
+  }
+  updateAccountUI();
+  hideAccountScreen();
+  await syncNow();
+}
+
+function updateAccountUI() {
+  accountNameEl.textContent = account ? account.name : 'Account';
+  document.getElementById('sheetName').textContent = account ? account.name : '';
+  const practice = cloud && cloud.mode === 'practice';
+  document.getElementById('practiceNote').hidden = !practice;
+  document.getElementById('practiceBoard').hidden = !practice;
+}
+
+// ---------- keeping the account up to date ----------
+// Rules: best score and coins collected only ever go up. If this device has
+// changes that aren't online yet, its coins win; otherwise the account's do.
+let syncing = null, syncAgain = false, syncTimer = 0;
+
+function syncSoon() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncNow(); }, 400);
+}
+
+function syncNow() {
+  if (!account || !cloud) return Promise.resolve(false);
+  if (syncing) { syncAgain = true; return syncing; }
+  syncing = (async () => {
+    try {
+      const uid = account.uid;
+      const remote = await cloud.load(uid);
+      if (!account || account.uid !== uid) return false;     // signed out meanwhile
+      const r = {
+        best: Math.max(0, Math.floor(finite(remote && remote.best))),
+        coins: Math.max(0, Math.floor(finite(remote && remote.coins))),
+        earned: Math.max(0, Math.floor(finite(remote && remote.earned))),
+        unlocked: Array.isArray(remote && remote.unlocked) ? remote.unlocked.filter(x => typeof x === 'string') : []
+      };
+      const carry = localGet('sunsetFlight.carry') === '1';
+      const dirty = localGet('sunsetFlight.dirty') === '1';
+      if (carry) {                    // add this device's old progress to the account
+        coins = r.coins + coins;
+        earned = r.earned + earned;
+      } else if (!dirty) {            // nothing new here: the account's numbers win
+        coins = r.coins;
+        earned = r.earned;
+      }
+      const before = [best, coins, unlocked.size].join();
+      best = Math.max(best, r.best);
+      earned = Math.max(earned, r.earned, coins);
+      unlocked = new Set([...unlocked, ...r.unlocked]);
+      // keep the merged numbers on the device before trying to send them,
+      // so a failed send can't make old coins count twice
+      saveProgress();
+      localDel('sunsetFlight.carry');
+      if ([best, coins, unlocked.size].join() !== before) refreshProgressUI();
+      const seen = changeCount;
+      const name = (remote && typeof remote.name === 'string') ? remote.name : account.name;
+      const next = { name, nameLower: name.toLowerCase(), best, coins, earned, unlocked: [...unlocked].filter(f => CHARACTERS.some(c => c.file === f)).slice(0, 39) };
+      const same = remote && next.best === r.best && next.coins === r.coins && next.earned === r.earned &&
+        next.unlocked.length === r.unlocked.length && next.unlocked.every(f => r.unlocked.includes(f));
+      if (!same) await cloud.save(uid, next);
+      // a coin collected while this was sending isn't online yet: send again
+      if (changeCount === seen) localDel('sunsetFlight.dirty'); else syncAgain = true;
+      return true;
+    } catch (err) {
+      if (err && err.code !== 'offline') console.warn('Sunset Flight: progress not saved online yet', err);
+      return false;                   // stays marked "not online yet" and is tried again later
+    } finally {
+      syncing = null;
+      if (syncAgain) { syncAgain = false; syncSoon(); }
+    }
+  })();
+  return syncing;
+}
+window.addEventListener('online', () => { if (localGet('sunsetFlight.dirty') === '1') syncNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && localGet('sunsetFlight.dirty') === '1') syncNow(); });
+
+// ---------- the "New player / Log in" screen ----------
+let accountMode = 'new';
+const MESSAGES = {
+  taken: 'That username is taken. Try another, or log in if it\u2019s yours.',
+  wrong: 'Wrong username or password.',
+  weak: 'Your password needs at least 6 characters.',
+  offline: 'No internet connection. Connect and try again.',
+  slow: 'Too many tries. Wait a minute and try again.',
+  badname: 'Usernames are 3 to 15 letters, numbers or _ (no spaces).',
+  setup: 'Online accounts aren\u2019t set up properly yet (check the Firebase settings).',
+  unknown: 'Something went wrong. Try again in a moment.'
+};
+
+function setAccountMode(mode) {
+  accountMode = mode;
+  const isNew = mode === 'new';
+  modeNewBtn.setAttribute('aria-selected', String(isNew));
+  modeLoginBtn.setAttribute('aria-selected', String(!isNew));
+  pass2Row.hidden = !isNew;
+  passInput.autocomplete = isNew ? 'new-password' : 'current-password';
+  accountSubmit.textContent = isNew ? 'Create account' : 'Log in';
+  document.getElementById('accountIntro').textContent = isNew
+    ? 'Make an account to get on the leaderboards.' : 'Welcome back! Log in with your username and password.';
+  accountMsg.textContent = '';
+}
+
+function showAccountScreen() {
+  setAccountMode('new');
+  userInput.value = ''; passInput.value = ''; pass2Input.value = '';
+  updateAccountUI();
+  accountEl.hidden = false;
+  setTimeout(() => { try { userInput.focus({ preventScroll: true }); } catch (e) {} }, 50);
+}
+
+function hideAccountScreen() { accountEl.hidden = true; }
+
+let accountBusy = false;
+accountForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (accountBusy || !cloud) return;
+  const name = userInput.value.trim();
+  const pass = passInput.value;
+  accountMsg.textContent = '';
+  if (!NAME_RULE.test(name)) { accountMsg.textContent = MESSAGES.badname; userInput.focus(); return; }
+  if (pass.length < 6) { accountMsg.textContent = MESSAGES.weak; passInput.focus(); return; }
+  if (accountMode === 'new' && pass !== pass2Input.value) { accountMsg.textContent = 'The two passwords don\u2019t match.'; pass2Input.focus(); return; }
+  accountBusy = true;
+  accountSubmit.disabled = true;
+  accountSubmit.textContent = accountMode === 'new' ? 'Creating\u2026' : 'Logging in\u2026';
+  try {
+    const user = accountMode === 'new' ? await cloud.signUp(name, pass) : await cloud.logIn(name, pass);
+    passInput.value = ''; pass2Input.value = '';
+    await signedIn(user);
+  } catch (err) {
+    accountMsg.textContent = MESSAGES[err && err.code] || MESSAGES.unknown;
+    if (!MESSAGES[err && err.code]) console.error('Sunset Flight: account problem', err);
+  } finally {
+    accountBusy = false;
+    accountSubmit.disabled = false;
+    accountSubmit.textContent = accountMode === 'new' ? 'Create account' : 'Log in';
+  }
+});
+modeNewBtn.addEventListener('click', () => setAccountMode('new'));
+modeLoginBtn.addEventListener('click', () => setAccountMode('login'));
+document.getElementById('showPass').addEventListener('change', e => {
+  passInput.type = pass2Input.type = e.target.checked ? 'text' : 'password';
+});
+
+// ---------- account sheet and signing out ----------
+let signOutArmed = false;
+function openSheet() {
+  if (!account) { showAccountScreen(); return; }
+  updateAccountUI();
+  signOutArmed = false;
+  document.getElementById('signOutWarn').hidden = true;
+  document.getElementById('signOutBtn').textContent = 'Sign out';
+  const online = cloud.mode === 'online';
+  document.getElementById('syncNote').textContent = localGet('sunsetFlight.dirty') === '1'
+    ? 'Some progress is only on this device so far. It saves to your account when you\u2019re online.'
+    : (online ? 'Your progress is saved to your account.' : 'Practice mode: your account only exists on this device.');
+  sheetEl.hidden = false;
+  document.getElementById('sheetClose').focus({ preventScroll: true });
+}
+function closeSheet() { if (!sheetEl.hidden) { sheetEl.hidden = true; document.getElementById('accountBtn').focus({ preventScroll: true }); } }
+
+document.getElementById('signOutBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('signOutBtn');
+  const warn = document.getElementById('signOutWarn');
+  btn.disabled = true;
+  await syncNow();                    // save everything first if we can
+  btn.disabled = false;
+  if (localGet('sunsetFlight.dirty') === '1' && !signOutArmed) {
+    // signing out now would lose progress that never reached the account
+    signOutArmed = true;
+    warn.textContent = 'Some progress isn\u2019t saved online yet and will be lost if you sign out now. Connect to the internet first, or press again to sign out anyway.';
+    warn.hidden = false;
+    btn.textContent = 'Sign out anyway';
+    return;
+  }
+  try { await cloud.signOut(); } catch (err) { console.warn('Sunset Flight: sign out problem', err); }
+  account = null;
+  resetLocalProgress();
+  clearSavedRun();
+  localDel('sunsetFlight.owner');
+  sheetEl.hidden = true;
+  showMenu();
+  showAccountScreen();
+});
+document.getElementById('sheetClose').addEventListener('click', closeSheet);
+document.getElementById('accountBtn').addEventListener('click', openSheet);
+
+// ---------- leaderboards ----------
+let boardField = 'best', boardToken = 0;
+function openBoard() {
+  boardEl.hidden = false;
+  showBoard(boardField);
+  document.getElementById('boardClose').focus({ preventScroll: true });
+}
+function closeBoard() { if (!boardEl.hidden) { boardEl.hidden = true; document.getElementById('boardBtn').focus({ preventScroll: true }); } }
+
+function boardRow(rank, name, value, isMe) {
+  const li = document.createElement('li');
+  if (isMe) li.className = 'me';
+  const r = document.createElement('span');
+  r.className = 'rank' + (rank <= 3 ? ' r' + rank : '');
+  r.textContent = '#' + rank;
+  const who = document.createElement('span');
+  who.className = 'who';
+  who.textContent = name + (isMe ? ' (you)' : '');    // names are shown as plain text, never as code
+  const val = document.createElement('span');
+  val.className = 'val';
+  val.textContent = value;
+  li.append(r, who, val);
+  return li;
+}
+
+async function showBoard(field) {
+  boardField = field;
+  const token = ++boardToken;
+  document.getElementById('boardBest').setAttribute('aria-selected', String(field === 'best'));
+  document.getElementById('boardCoins').setAttribute('aria-selected', String(field === 'earned'));
+  document.getElementById('boardSub').textContent = field === 'best' ? 'Best score in one run' : 'Coins collected in total';
+  boardList.replaceChildren();
+  boardRetry.hidden = true;
+  boardStatus.textContent = 'Loading\u2026';
+  updateAccountUI();
+  try {
+    await syncNow();                  // make sure your newest score is on it
+    const rows = await cloud.top(field, BOARD_SIZE);
+    if (token !== boardToken) return; // switched tab meanwhile
+    let rank = 0, prev = null;
+    rows.forEach((row, i) => {
+      const v = Math.max(0, Math.floor(finite(row[field])));
+      if (v !== prev) { rank = i + 1; prev = v; }          // equal scores share a place
+      boardList.append(boardRow(rank, String(row.name || '???'), v, account && row.uid === account.uid));
+    });
+    const mine = field === 'best' ? best : earned;
+    if (account && !rows.some(row => row.uid === account.uid)) {
+      const myRank = await cloud.rankOf(field, mine);
+      if (token !== boardToken) return;
+      const gap = document.createElement('li');
+      gap.className = 'gap';
+      gap.textContent = '\u2022 \u2022 \u2022';
+      boardList.append(gap, boardRow(myRank, account.name, mine, true));
+    }
+    boardStatus.textContent = rows.length ? '' : 'No scores yet. Be the first!';
+  } catch (err) {
+    if (token !== boardToken) return;
+    boardStatus.textContent = err && err.code === 'offline'
+      ? 'Can\u2019t reach the leaderboard. Check your internet connection.'
+      : 'The leaderboard couldn\u2019t load right now.';
+    boardRetry.hidden = false;
+    if (!err || err.code !== 'offline') console.warn('Sunset Flight: leaderboard problem', err);
+  }
+}
+document.getElementById('boardBtn').addEventListener('click', openBoard);
+document.getElementById('boardClose').addEventListener('click', closeBoard);
+document.getElementById('boardBest').addEventListener('click', () => showBoard('best'));
+document.getElementById('boardCoins').addEventListener('click', () => showBoard('earned'));
+boardRetry.addEventListener('click', () => showBoard(boardField));
 
 // ---------- Installing as an app ----------
 // Offline support. Only runs on a real web address (like GitHub Pages),

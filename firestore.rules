@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One entry per player, named after their sign-in id.
+    match /players/{uid} {
+      // Anyone signed in can read the leaderboards.
+      allow read: if request.auth != null;
+      // Players can only write their own entry, with sensible values.
+      allow create: if request.auth != null && request.auth.uid == uid && validPlayer();
+      // Name can't change, and best score and lifetime coins can't go down.
+      allow update: if request.auth != null && request.auth.uid == uid && validPlayer()
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.best >= resource.data.best
+        && request.resource.data.earned >= resource.data.earned;
+      allow delete: if false;
+
+      function validPlayer() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name', 'nameLower', 'best', 'coins', 'earned', 'unlocked', 'updated'])
+          && d.name is string && d.name.size() >= 3 && d.name.size() <= 15
+          && d.nameLower == d.name.lower()
+          && request.auth.token.email == d.nameLower + '@players.sunsetflight.example'
+          && d.best is int && d.best >= 0 && d.best <= 100000
+          && d.earned is int && d.earned >= 0 && d.earned <= 1000000
+          && d.coins is int && d.coins >= 0 && d.coins <= d.earned
+          && d.unlocked is list && d.unlocked.size() <= 39
+          && d.updated == request.time;
+      }
+    }
+  }
+}

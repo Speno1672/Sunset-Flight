@@ -2,15 +2,21 @@
 //
 // IMPORTANT: when you upload changed files to GitHub, change VERSION below
 // (e.g. 'sunset-flight-v2') so every phone and PC throws away its old copy.
-const VERSION = 'sunset-flight-v1';
+const VERSION = 'sunset-flight-v2';
 
 // every file the game needs, saved when the game is first opened
 const FILES = [
   "./",
   "index.html",
   "manifest.json",
+  "firebase-config.js",
+  "lib/firebase.js",
   "fonts/pixelify-sans-latin-400-normal.woff2",
   "fonts/pixelify-sans-latin-700-normal.woff2",
+  "fonts/atkinson-hyperlegible-latin-400-normal.woff2",
+  "fonts/atkinson-hyperlegible-latin-700-normal.woff2",
+  "fonts/opendyslexic-latin-400-normal.woff2",
+  "fonts/opendyslexic-latin-700-normal.woff2",
   "icons/apple-touch-icon.png",
   "icons/favicon-32.png",
   "icons/favicon-64.png",
@@ -54,14 +60,44 @@ const FILES = [
   "worlds/Space/Space_Background.png",
   "worlds/Space/Space_Floor.png",
   "worlds/Space/Space_Lower.png",
-  "worlds/Space/Space_Upper.png"
+  "worlds/Space/Space_Upper.png",
+  "sprites/diamond/Diamond_Collie.png",
+  "sprites/diamond/Diamond_DairyCow.png",
+  "sprites/diamond/Diamond_Dragon.png",
+  "sprites/diamond/Diamond_Fox.png",
+  "sprites/diamond/Diamond_Giraffe.png",
+  "sprites/diamond/Diamond_Goat.png",
+  "sprites/diamond/Diamond_HighlandCow.png",
+  "sprites/diamond/Diamond_Horse.png",
+  "sprites/diamond/Diamond_Macaw.png",
+  "sprites/diamond/Diamond_Panda.png",
+  "sprites/diamond/Diamond_Pig.png",
+  "sprites/diamond/Diamond_Tabby.png",
+  "sprites/diamond/Diamond_Unicorn.png",
+  "sprites/rainbow/Rainbow_Collie.png",
+  "sprites/rainbow/Rainbow_DairyCow.png",
+  "sprites/rainbow/Rainbow_Dragon.png",
+  "sprites/rainbow/Rainbow_Fox.png",
+  "sprites/rainbow/Rainbow_Giraffe.png",
+  "sprites/rainbow/Rainbow_Goat.png",
+  "sprites/rainbow/Rainbow_HighlandCow.png",
+  "sprites/rainbow/Rainbow_Horse.png",
+  "sprites/rainbow/Rainbow_Macaw.png",
+  "sprites/rainbow/Rainbow_Panda.png",
+  "sprites/rainbow/Rainbow_Pig.png",
+  "sprites/rainbow/Rainbow_Tabby.png",
+  "sprites/rainbow/Rainbow_Unicorn.png",
+  "sprites/trails/gold.png",
+  "sprites/trails/diamond.png",
+  "sprites/trails/rainbow.png"
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(VERSION)
-      // save each file on its own, so one missing file can't stop the rest
-      .then(cache => Promise.all(FILES.map(f => cache.add(f).catch(() => console.warn('Could not save for offline:', f)))))
+      // save each file on its own, so one missing file can't stop the rest;
+      // 'reload' always downloads the newest copy, never one the browser kept from before
+      .then(cache => Promise.all(FILES.map(f => cache.add(new Request(f, { cache: 'reload' })).catch(() => console.warn('Could not save for offline:', f)))))
       .then(() => self.skipWaiting())
   );
 });
