@@ -1,6 +1,6 @@
 # Sunset Flight
 
-A flappy-style arcade game for phone and PC. Tap, click or press Space to flap through the pillars, collect coins, unlock gold, diamond and rainbow characters and fly through four worlds. It can be installed like an app and works offline once it has been opened.
+A flappy-style arcade game for phone and PC. Tap, click or press Space to flap through the pillars, collect coins, unlock gold, diamond and rainbow characters and fly through 34 worlds on the way to 1,000 points. It can be installed like an app and works offline once it has been opened.
 
 ## Put it on GitHub Pages
 
@@ -31,7 +31,7 @@ Until online accounts are switched on, the game runs in **practice mode**: accou
 1. Go to **console.firebase.google.com**, sign in with a Google account and click **Create a project**. Name it `sunset-flight`. You can turn Google Analytics off.
 2. **Build > Authentication > Get started > Sign-in method > Email/Password**: turn on the first switch (Email/Password) and click **Save**. The game turns each username into a pretend email address behind the scenes, so players never type an email.
 3. **Build > Firestore Database > Create database**: choose a location (for the UK, `europe-west2 (London)`), then **Start in production mode**.
-4. Open the **Rules** tab, replace everything with the contents of `firestore.rules`, and click **Publish**. These rules stop players from changing anyone else's scores or making their own scores go down.
+4. Open the **Rules** tab, replace everything with the contents of `firestore.rules`, and click **Publish**. These rules stop players from changing anyone else's scores, making their own scores go down or losing characters they've unlocked. If you set the rules up before version 3, publish them again from the new `firestore.rules`: the old ones don't allow mythic coins or the 4 secret characters.
 5. Click the cog > **Project settings**. Under **Your apps**, click the **</>** (Web) button, give it a nickname, and click **Register app**. Copy the `firebaseConfig` settings it shows.
 6. Paste those settings into `firebase-config.js` where it says `window.FIREBASE_CONFIG = null;`, so it looks like
    `window.FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", ... };`
@@ -52,7 +52,7 @@ Good to know about accounts:
 
 1. Upload the changed files to the repository with the **same names in the same folders**. GitHub replaces the old ones.
 2. Open `sw.js` on GitHub, click the pencil to edit it, and change the version on the line
-   `const VERSION = 'sunset-flight-v1';` to `v2` (then `v3` the next time, and so on). Commit the change.
+   `const VERSION = 'sunset-flight-v3';` to `v4` (then `v5` the next time, and so on). Commit the change.
    This tells every phone and PC to throw away its saved copy and fetch the new files.
 3. Installed copies pick up the update the next time they are opened with the internet on. It can take two opens.
 
@@ -66,6 +66,8 @@ Good to know about accounts:
 
 Every animal comes in four sets: Classic (free), then Gold, Diamond and Rainbow, which are bought with coins. Each set costs more than the one before (Gold 40, Diamond 200, Rainbow 700), and the shiny sets leave a glowing trail behind them as they fly. Each set's Highland Cow costs more (80, 280 and 800) and multiplies every coin it collects: 2x for Gold, 3x for Diamond and 4x for Rainbow.
 
+The **Secret** set has four wolves (Eclipse, Blood Moon, Stormfang and Void Regent, in `sprites/secret/`, with their own trails in `sprites/trails/`). Until a player unlocks one, it shows only as a black outline with no name. The set opens once their best score reaches 1,000, and each wolf then costs 1 **mythic coin**. Every secret wolf collects 10 times the coins (`SECRET_COINS`). A mythic coin sits in the gap of every 1,000th pillar (1,000, 2,000, 3,000 ...). Mythic coins are saved to the player's account like ordinary coins.
+
 ## Settings
 
 The cog at the top right of the menu and of the pause screen opens **Settings**. Everything there is remembered on each device.
@@ -75,9 +77,40 @@ The cog at the top right of the menu and of the pause screen opens **Settings**.
 - **Colours and motion:** colour blind modes (red-weak, green-weak or blue-weak), high contrast pillars and coins, and less motion with no flashing.
 - **Admin:** type the admin code here to unlock every character. Admins also get a switch to show hitboxes (or press **H** in a game).
 
+## What's new
+
+The page icon at the top left of the menu opens **What's new**, with a section for every version of the game. When there's an update a player hasn't read yet, a yellow **NEW** badge shows on it.
+
+To add notes for a new update, find `const UPDATES = [` in `index.html` and add a new entry at the **top** of the list, with the next version number:
+
+```js
+  {
+    version: 4, date: '1 January 2027', title: 'A short name for the update',
+    changes: [
+      { heading: 'A heading', items: [
+        'One thing that changed.',
+        'Another thing that changed.'
+      ] },
+      'A line on its own works too.'
+    ]
+  },
+```
+
+The badge comes back for everyone as soon as the update with the new entry is on GitHub.
+
+## Worlds
+
+There are 34 worlds. A new one fades in every 30 points: Sunset Ridge, then Orbital Dusk at 30, Polar Lights at 60, Sunlit Reef at 90 and so on, up to Crown of Dawn at 990, which stays for the rest of the run.
+
+- Each world is a folder in `worlds/`, named after the score it starts at (`000`, `030` ... `990`). Each folder holds `Background.png` (1280 x 720), `Upper.png` and `Lower.png` (the hanging and rising pillars, 96 x 480) and `Floor.png` (1280 x 90, repeats sideways).
+- The list of worlds is `WORLDS` in `index.html`. Each line gives the folder, the name that pops up, which song plays (`sunset`, `reef`, `aurora` or `space`) and the pillar's hitbox measurements.
+- To swap a world's pictures, upload new ones with the same names and sizes. If the new pillars are a different shape, change that world's `cap`, `capW` and `shaft` numbers too (they're explained above the list).
+- A world's pictures load just before you reach it, and the game lets go of ones you've flown past. Only the first two worlds are saved for offline play straight away; the rest are saved as you reach them.
+- If a world's pictures can't load, you keep flying in the world you're in. The game's own drawn sunset shows until Sunset Ridge's pictures have loaded.
+
 ## Music
 
-Each world has its own song and the menu has a calmer one. They're all made by the game itself, so there are no music files. The music blends into the next song when the world changes, goes muffled while paused, and stops while the game is in the background.
+The menu has a calm song and there are twelve world songs (sunset, reef, aurora, space, eastern, desert, spooky, shanty, disco, fiery, toy box and the Crown of Dawn finale). Each world picks one with its `song` in `WORLDS`, and no two worlds in a row share a song. They're all made by the game itself, so there are no music files. The music blends into the next song when the world changes, goes muffled while paused, and stops while the game is in the background.
 
 ## Settings you can change
 
@@ -91,6 +124,8 @@ They are near the top of the script in `index.html`:
 | `COIN_EVERY` | Coin on every Nth pillar |
 | `TIERS` | Each character set: its folder, trail picture, price and Highland Cow price (Gold 40 / 80, Diamond 200 / 280, Rainbow 700 / 800) |
 | `COW_COINS` | Coins each Highland Cow gets per coin collected (Gold 2, Diamond 3, Rainbow 4) |
+| `SECRET`, `SECRET_BEST`, `MYTHIC_PRICE` | The secret wolves, the best score that opens them (1,000) and how many mythic coins each costs (1) |
+| `MYTHIC_EVERY` | A mythic coin on every Nth pillar (1,000) |
 | `WORLD_EVERY`, `FADE_TIME` | Points per world and how long the fade takes |
 | `COUNTDOWN_SECONDS` | Countdown after unpausing |
 | `ADMIN_HASH` | The admin code, stored as a hash (how to change it is in the comment above it) |

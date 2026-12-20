@@ -2,9 +2,11 @@
 //
 // IMPORTANT: when you upload changed files to GitHub, change VERSION below
 // (e.g. 'sunset-flight-v2') so every phone and PC throws away its old copy.
-const VERSION = 'sunset-flight-v2';
+const VERSION = 'sunset-flight-v3';
 
-// every file the game needs, saved when the game is first opened
+// every file the game needs, saved when the game is first opened.
+// Only the first two worlds are here: the others are saved as you reach them
+// (by the "pictures, fonts etc" part below), so opening the game stays quick.
 const FILES = [
   "./",
   "index.html",
@@ -49,18 +51,14 @@ const FILES = [
   "sprites/gold/Gold_Pig.png",
   "sprites/gold/Gold_Tabby.png",
   "sprites/gold/Gold_Unicorn.png",
-  "worlds/Reef/Reef_Background.png",
-  "worlds/Reef/Reef_Floor.png",
-  "worlds/Reef/Reef_Lower.png",
-  "worlds/Reef/Reef_Upper.png",
-  "worlds/Aurora/Aurora_Background.png",
-  "worlds/Aurora/Aurora_Floor.png",
-  "worlds/Aurora/Aurora_Lower.png",
-  "worlds/Aurora/Aurora_Upper.png",
-  "worlds/Space/Space_Background.png",
-  "worlds/Space/Space_Floor.png",
-  "worlds/Space/Space_Lower.png",
-  "worlds/Space/Space_Upper.png",
+  "worlds/000/Background.png",
+  "worlds/000/Floor.png",
+  "worlds/000/Lower.png",
+  "worlds/000/Upper.png",
+  "worlds/030/Background.png",
+  "worlds/030/Floor.png",
+  "worlds/030/Lower.png",
+  "worlds/030/Upper.png",
   "sprites/diamond/Diamond_Collie.png",
   "sprites/diamond/Diamond_DairyCow.png",
   "sprites/diamond/Diamond_Dragon.png",
@@ -89,15 +87,27 @@ const FILES = [
   "sprites/rainbow/Rainbow_Unicorn.png",
   "sprites/trails/gold.png",
   "sprites/trails/diamond.png",
-  "sprites/trails/rainbow.png"
+  "sprites/trails/rainbow.png",
+  "sprites/secret/Umbra_Eclipse.png",
+  "sprites/secret/Umbra_BloodMoon.png",
+  "sprites/secret/Umbra_Stormfang.png",
+  "sprites/secret/Umbra_VoidRegent.png",
+  "sprites/trails/eclipse.png",
+  "sprites/trails/bloodmoon.png",
+  "sprites/trails/stormfang.png",
+  "sprites/trails/voidregent.png"
 ];
+
+// gives up on one file after a while, so a stalled download can't hold up the rest
+const giveUpAfter = (promise, ms) => Promise.race([promise, new Promise((resolve, reject) => setTimeout(() => reject(new Error('too slow')), ms))]);
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(VERSION)
-      // save each file on its own, so one missing file can't stop the rest;
+      // save each file on its own, so one missing (or very slow) file can't stop the rest;
       // 'reload' always downloads the newest copy, never one the browser kept from before
-      .then(cache => Promise.all(FILES.map(f => cache.add(new Request(f, { cache: 'reload' })).catch(() => console.warn('Could not save for offline:', f)))))
+      .then(cache => Promise.all(FILES.map(f => giveUpAfter(cache.add(new Request(f, { cache: 'reload' })), 30000)
+        .catch(() => console.warn('Could not save for offline:', f)))))
       .then(() => self.skipWaiting())
   );
 });

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sunset Flight</title>
-<meta name="claude:search" content="A flappy-style pixel-art arcade game where a winged animal flaps through gaps between pillars while the world scrolls past, through a sunset, a coral reef, a polar night and an orbital moonscape. Players pick from classic, gold, diamond and rainbow versions of thirteen animals, buying the shiny ones with coins collected in flight; shiny animals leave a glowing trail and Highland Cows multiply the coins they collect. It has accounts with high score and coin leaderboards, original chiptune music, a settings screen with volume, dyslexia-friendly and clearer fonts, bigger text, colour blind and high contrast modes, and it installs as an app that works offline.">
+<meta name="claude:search" content="A flappy-style pixel-art arcade game where a winged animal flaps through gaps between pillars while the world scrolls past, through 34 painted worlds that change every 30 points on the way to 1,000, from a sunset ridge and a coral reef to a neon city, a dragon's castle and a golden crown in the clouds. Players pick from classic, gold, diamond and rainbow versions of thirteen animals, buying the shiny ones with coins collected in flight, plus four secret characters shown only as black outlines until they're unlocked with mythic coins found at every 1,000 points; shiny animals leave a glowing trail and Highland Cows multiply the coins they collect. It has accounts with high score and coin leaderboards, original chiptune music with themed songs for the worlds, a settings screen with volume, dyslexia-friendly and clearer fonts, bigger text, colour blind and high contrast modes, a What's new screen with notes for every update, and it installs as an app that works offline.">
 <!-- installable app: name, icons and colours for phones and PCs -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2e2260">
@@ -38,7 +38,8 @@
   :root { --night: #1b1430; --indigo: #2e2260; --plum: #4a2d78; --pink: #d2588a; --peach: #ffae5a; --sun: #ffd77a; --cream: #fff2d8; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--indigo); overscroll-behavior: none; }
   body { font-family: 'Pixelify Sans', system-ui, sans-serif; color: var(--cream);
-         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+         font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0; }
   input { -webkit-user-select: text; user-select: text; }
   canvas { display: block; position: absolute; left: 0; top: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
   button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
@@ -98,14 +99,18 @@
   .tab-gold { color: #ffd23f; }
   .tab-diamond { color: #a8e6ff; }
   .tab-rainbow { color: #ffb3f0; }
+  .tab-secret { color: #d2b4ff; }
+  .char-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  html.font-dyslexic .char-tabs, html.text-big .char-tabs { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
   .tab small { color: var(--cream); }
-  /* phones: four tabs in one row */
+  /* phones: five tabs in one row */
   @media (max-width: 480px) {
     #menu .tabs { gap: 4px; }
     #menu .tab { padding: 3px 0; border-width: 2px; font-size: calc(14px * var(--ts, 1)); }
     #menu .tab small { font-size: calc(12px * var(--ts, 1)); }
   }
   @media (max-width: 370px) { #menu .tab { font-size: calc(13px * var(--ts, 1)); } }
+  @media (max-width: 340px) { #menu .char-tabs { gap: 3px; } #menu .char-tabs .tab { font-size: calc(11px * var(--ts, 1)); } }
   @media (max-height: 560px) and (min-width: 600px) { #menu .tabs { margin-right: 40px; } }
   .tile { position: relative; }
   .tile.tier-gold { border-color: #b07a12; }
@@ -224,6 +229,13 @@
     #menu .tab { padding: 3px 0; border-width: 2px; font-size: calc(14px * var(--ts, 1)); }
     #menu .tab small { font-size: calc(12px * var(--ts, 1)); }
   }
+  @media (max-height: 560px) and (min-width: 600px) and (max-width: 760px) { #menu .char-tabs { gap: 3px; } #menu .char-tabs .tab { font-size: calc(12px * var(--ts, 1)); } }
+  /* character tabs: the words shrink to fit five tabs in a row on any width ("Diamond" is the longest).
+     20cqi is a fifth of the tab row's width; older browsers keep the sizes above. */
+  #menu .char-tabs { container-type: inline-size; }
+  @supports (width: 1cqi) {
+    html:not(.font-dyslexic):not(.text-big) #menu .char-tabs .tab { font-size: min(18px, calc((20cqi - 8px) / 4.25)); }
+  }
   /* short phones (older and smaller ones): a smaller picture and title */
   @media (max-width: 480px) and (max-height: 680px) {
     .panel h1 { font-size: 28px; margin-bottom: 2px; }
@@ -241,21 +253,23 @@
   <div class="panel">
     <div class="corner-left">
     <button id="fsBtn" class="fs-btn" aria-label="Full screen" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M0 0h4v2H2v2H0zM7 0h4v4H9V2H7zM0 7h2v2h2v2H0zM9 7h2v4H7V9h2z"/></svg></button>
+        <button id="newsBtn" class="icon-btn news-btn" aria-label="What's new" title="What's new"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M0 0h8v1H0zM0 1h1v1H0zM7 1h2v1H7zM0 2h1v1H0zM2 2h4v1H2zM7 2h1v1H7zM9 2h1v1H9zM0 3h1v1H0zM7 3h4v1H7zM0 4h1v1H0zM2 4h6v1H2zM10 4h1v1H10zM0 5h1v1H0zM10 5h1v1H10zM0 6h1v1H0zM2 6h7v1H2zM10 6h1v1H10zM0 7h1v1H0zM10 7h1v1H10zM0 8h1v1H0zM2 8h5v1H2zM10 8h1v1H10zM0 9h1v1H0zM10 9h1v1H10zM0 10h11v1H0z"/></svg><span id="newsBadge" class="news-badge" aria-hidden="true" hidden>NEW</span></button>
     </div>
     <button id="settingsBtn" class="key-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff2d8" d="M4 0h5v1H4zM1 1h2v1H1zM4 1h5v1H4zM10 1h2v1H10zM1 2h11v1H1zM2 3h9v1H2zM0 4h5v1H0zM8 4h5v1H8zM0 5h4v1H0zM9 5h4v1H9zM0 6h4v1H0zM9 6h4v1H9zM0 7h4v1H0zM9 7h4v1H9zM0 8h5v1H0zM8 8h5v1H8zM2 9h9v1H2zM1 10h11v1H1zM1 11h2v1H1zM4 11h5v1H4zM10 11h2v1H10zM4 12h5v1H4z"/></svg></button>
     <h1>Sunset Flight</h1>
-    <p id="menuStats" class="best" hidden><span id="menuBest">Best: 0</span><span><i class="coin-icon"></i><span id="menuCoins">0</span></span><span id="adminBadge" class="admin-badge" hidden>Admin</span></p>
+    <p id="menuStats" class="best" hidden><span id="menuBest">Best: 0</span><span><i class="coin-icon"></i><span id="menuCoins">0</span></span><span id="menuMythicWrap" hidden><i class="mythic-icon"></i><span id="menuMythic">0</span></span><span id="adminBadge" class="admin-badge" hidden>Admin</span></p>
     <div class="picker">
       <button id="prev" class="arrow" aria-label="Previous character"><svg viewBox="0 0 9 11"><path d="M6 0h3v11H6zM3 2h3v7H3zM0 4h3v3H0z"/></svg></button>
       <div id="stage" class="stage"><div id="preview" class="sprite flap" role="img" aria-label="Unicorn"></div><span id="perk" class="perk" aria-hidden="true" hidden></span><svg id="lockIcon" class="lock" viewBox="0 0 11 13" shape-rendering="crispEdges" aria-hidden="true" hidden><path fill="#fff2d8" d="M3 0h5v1h1v1h1v4H8V3H7V2H4v1H3v3H1V2h1V1h1z"/><path fill="#fff2d8" d="M0 6h11v7H0z"/><path fill="#1b1430" d="M5 8h1v3H5z"/></svg></div>
       <button id="next" class="arrow" aria-label="Next character"><svg viewBox="0 0 9 11"><path d="M0 0h3v11H0zM3 2h3v7H3zM6 4h3v3H6z"/></svg></button>
     </div>
     <p id="name" class="name">Unicorn</p>
-    <div class="tabs" role="tablist" aria-label="Character sets">
+    <div class="tabs char-tabs" role="tablist" aria-label="Character sets">
       <button class="tab" role="tab" data-tier="classic" aria-selected="true">Classic</button>
       <button class="tab tab-gold" role="tab" data-tier="gold" aria-selected="false">Gold <small>0/13</small></button>
       <button class="tab tab-diamond" role="tab" data-tier="diamond" aria-selected="false">Diamond <small>0/13</small></button>
       <button class="tab tab-rainbow" role="tab" data-tier="rainbow" aria-selected="false">Rainbow <small>0/13</small></button>
+      <button class="tab tab-secret" role="tab" data-tier="secret" aria-selected="false">Secret <small>0/4</small></button>
     </div>
     <div id="grid" class="grid" role="listbox" aria-label="Choose your character"></div>
     <div class="actions">
@@ -387,10 +401,33 @@
   .code-row .small-btn { flex: none; }
   .set-foot { margin: 18px 0 0; font-size: calc(14px * var(--ts, 1)); text-align: center; opacity: .75; }
   .settings-card > .play { display: block; margin: 12px auto 0; }
+  /* What's new */
+  .news-btn { position: relative; opacity: .8; }
+  .news-btn.has-new { opacity: 1; }
+  .news-badge { position: absolute; top: -2px; left: 26px; padding: 0 4px; font-size: 11px; font-weight: 700; line-height: 1.4; color: var(--night); background: var(--sun); border: 2px solid var(--night); animation: newPulse 1.4s ease-in-out infinite; }
+  @keyframes newPulse { 50% { transform: scale(1.15); } }
+  .update { margin: 0 0 10px; padding: 0 12px; background: var(--plum); border: 3px solid var(--night); }
+  .update summary { min-height: 48px; padding: 10px 0; cursor: pointer; font-size: calc(18px * var(--ts, 1)); font-weight: 700; }
+  .update summary:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+  .upd-date { white-space: nowrap; margin-left: 6px; font-size: calc(14px * var(--ts, 1)); font-weight: 400; opacity: .8; }
+  .upd-title { display: block; margin-top: 2px; font-size: calc(16px * var(--ts, 1)); font-weight: 400; color: var(--sun); }
+  .upd-new { margin-left: 6px; padding: 0 4px; font-size: 11px; color: var(--night); background: var(--sun); border: 2px solid var(--night); vertical-align: 2px; }
+  .update ul { margin: 0 0 12px; padding-left: 20px; }
+  .upd-h { margin: 12px 0 2px; font-size: calc(17px * var(--ts, 1)); color: var(--peach); }
+  .update summary + .upd-h { margin-top: 4px; }
+  .update li { margin: 6px 0; font-size: calc(16px * var(--ts, 1)); line-height: 1.4; }
   .code-msg.ok { color: #9bd05a; }
   .shake { animation: shake .35s; }
   @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 </style>
+<div id="news" class="menu settings-layer" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden>
+  <div class="card settings-card news-card">
+    <h1 id="newsTitle" tabindex="-1">What's new</h1>
+    <div id="newsList"></div>
+    <button id="newsDone" class="play">Done</button>
+  </div>
+</div>
+
 <div id="settings" class="menu settings-layer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
   <div class="card settings-card">
     <h1 id="settingsTitle" tabindex="-1">Settings</h1>
@@ -477,6 +514,7 @@
       <div class="result"><span>Best</span><b id="overBest">0</b><em id="newBest" hidden>New best!</em></div>
     </div>
     <p class="earned"><i class="coin-icon"></i><span id="overCoins">+0 coins</span> <small id="overCoinTotal">(0 total)</small></p>
+    <p id="overMythic" class="earned mythic-line" hidden><i class="mythic-icon"></i><span id="overMythicText">+1 mythic coin</span> <small id="overMythicTotal">(1 total)</small></p>
     <button id="toMenu" class="play">Menu</button>
   </div>
 </div>
@@ -513,7 +551,7 @@
            background: rgba(46, 34, 96, .9); border: 3px solid var(--night); box-shadow: 0 4px 0 var(--night); }
   .coins.pop { animation: pop .2s ease-out; }
 </style>
-<p id="coins" class="coins" aria-label="Coins" hidden><i class="coin-icon"></i><span id="coinCount">0</span><span id="coinPlus" class="coin-plus" aria-hidden="true"></span></p>
+<p id="coins" class="coins" hidden><span class="sr-only">Coins: </span><i class="coin-icon"></i><span id="coinCount">0</span><span id="mythicHud" class="mythic-hud" hidden><span class="sr-only">, mythic coins: </span><i class="mythic-icon"></i><span id="mythicCount">0</span></span><span id="coinPlus" class="coin-plus" aria-hidden="true"></span></p>
 
 <!-- ===================== PAUSE + COUNTDOWN ===================== -->
 <style>
@@ -551,9 +589,30 @@
   .world-name { position: fixed; left: 0; right: 0; top: 21%; z-index: 4; margin: 0; text-align: center; pointer-events: none;
                 font-size: clamp(26px, 6vw, 40px); font-weight: 700; color: var(--cream); text-shadow: 3px 3px 0 var(--night); }
   .world-name.pop { animation: worldIn 2.6s ease-in-out forwards; }
+  /* mythic coins */
+  .mythic-icon svg { width: 1em; height: 1em; vertical-align: -0.14em; margin-right: .25em; }
+  .mythic-hud { display: inline-flex; align-items: center; margin-left: 10px; padding-left: 10px; border-left: 3px solid rgba(255, 242, 216, .25); color: #e9d5ff; }
+  .mythic-hud[hidden] { display: none; }
+  .mythic-hud.pop { animation: pop .3s ease-out; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .mythic-msg { top: 30%; font-size: clamp(32px, 7vw, 54px); color: #fff3b0;
+                text-shadow: 3px 0 0 #2a0e5c, -3px 0 0 #2a0e5c, 0 3px 0 #2a0e5c, 0 -3px 0 #2a0e5c, 3px 3px 0 #2a0e5c, 5px 5px 0 #2a0e5c, 0 0 22px rgba(168, 85, 247, .95); }
+  .mythic-msg small { display: block; margin-top: 6px; font-size: clamp(16px, 3.4vw, 22px); color: #f0e1ff;
+                      text-shadow: 2px 0 0 #2a0e5c, -2px 0 0 #2a0e5c, 0 2px 0 #2a0e5c, 0 -2px 0 #2a0e5c, 2px 2px 0 #2a0e5c; }
+  .mythic-line { margin-top: -12px; color: #d9b8ff; }
+  #menuMythicWrap { color: #d9b8ff; }
+  .tile.tier-secret { border-color: #6b3fa0; }
+  .tile.tier-secret:not([aria-selected="true"]) { background: #2a1640; }
+  .price-secret { color: #e9d5ff; }
+  /* a secret wolf you haven't unlocked: just a black shape with a faint glowing edge */
+  .tile.secret-hidden .sprite, .stage.secret-hidden .sprite { filter: brightness(0) drop-shadow(0 0 1px #e2c9ff) drop-shadow(0 0 3px rgba(168, 85, 247, .8)); }
+  .stage.secret-hidden .lock { display: none; }          /* nothing covers the outline */
+  .stage.revealing .sprite { animation: reveal .8s ease-out; }   /* colour floods in when you unlock one */
+  @keyframes reveal { from { filter: brightness(0) drop-shadow(0 0 3px #e2c9ff) drop-shadow(0 0 6px rgba(168, 85, 247, .9)); } to { filter: brightness(1) drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent); } }
   @keyframes worldIn { 0% { opacity: 0; transform: translateY(10px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
 </style>
 <p id="worldName" class="world-name" aria-live="polite" hidden></p>
+<p id="mythicMsg" class="world-name mythic-msg" aria-live="polite" hidden>Mythic coin!<small>Unlock a secret character with it</small></p>
 
 <script src="firebase-config.js"></script>
 <script>
@@ -595,26 +654,42 @@ const CLASSIC = [
   { name: 'Highland Cow', file: 'HighlandCow' }
 ];
 
+// The secret wolves: they open up once your best score reaches 1,000, then
+// each one costs a mythic coin. Each has its own trail.
+const SECRET = [
+  { name: 'Eclipse',     file: 'Umbra_Eclipse',    trail: 'sprites/trails/eclipse.png' },
+  { name: 'Blood Moon',  file: 'Umbra_BloodMoon',  trail: 'sprites/trails/bloodmoon.png' },
+  { name: 'Stormfang',   file: 'Umbra_Stormfang',  trail: 'sprites/trails/stormfang.png' },
+  { name: 'Void Regent', file: 'Umbra_VoidRegent', trail: 'sprites/trails/voidregent.png' }
+];
+const SECRET_BEST = 1000;     // best score that opens the Secret set
+const MYTHIC_PRICE = 1;       // mythic coins each secret wolf costs
+
 // The shiny sets have to be bought with coins. Each set costs more than the
 // one before, and each leaves its own glowing trail behind it.
 const TIERS = {
   classic: { label: 'Classic', folder: 'sprites/',         prefix: '',         price: 0 },
   gold:    { label: 'Gold',    folder: 'sprites/gold/',    prefix: 'Gold_',    price: 40,  cowPrice: 80,  trail: 'sprites/trails/gold.png' },
   diamond: { label: 'Diamond', folder: 'sprites/diamond/', prefix: 'Diamond_', price: 200, cowPrice: 280, trail: 'sprites/trails/diamond.png' },
-  rainbow: { label: 'Rainbow', folder: 'sprites/rainbow/', prefix: 'Rainbow_', price: 700, cowPrice: 800, trail: 'sprites/trails/rainbow.png' }
+  rainbow: { label: 'Rainbow', folder: 'sprites/rainbow/', prefix: 'Rainbow_', price: 700, cowPrice: 800, trail: 'sprites/trails/rainbow.png' },
+  secret:  { label: 'Secret',  folder: 'sprites/secret/',  prefix: '',         price: 0 }
 };
-const TIER_ORDER = ['classic', 'gold', 'diamond', 'rainbow'];
+const TIER_ORDER = ['classic', 'gold', 'diamond', 'rainbow', 'secret'];
 // Highland Cows cost more in each shiny set (cowPrice above), and multiply every coin they collect
 const COW_COINS = { classic: 1, gold: 2, diamond: 3, rainbow: 4 };
+const SECRET_COINS = 10;      // every secret wolf collects 10 times the coins
 for (const c of CLASSIC) c.tier = 'classic';
-const CHARACTERS = TIER_ORDER.flatMap(t => t === 'classic' ? CLASSIC : CLASSIC.map(c => ({
-  name: TIERS[t].label + ' ' + c.name,
-  file: TIERS[t].prefix + c.file,
-  tier: t,
-  price: c.file === 'HighlandCow' ? TIERS[t].cowPrice : TIERS[t].price
-})));
-for (const c of CHARACTERS) c.coinTimes = c.file.endsWith('HighlandCow') ? COW_COINS[c.tier] : 1;
+const CHARACTERS = TIER_ORDER.flatMap(t => t === 'classic' ? CLASSIC
+  : t === 'secret' ? SECRET.map(c => ({ ...c, tier: t, price: 0, mythicPrice: MYTHIC_PRICE }))
+  : CLASSIC.map(c => ({
+    name: TIERS[t].label + ' ' + c.name,
+    file: TIERS[t].prefix + c.file,
+    tier: t,
+    price: c.file === 'HighlandCow' ? TIERS[t].cowPrice : TIERS[t].price
+  })));
+for (const c of CHARACTERS) c.coinTimes = c.tier === 'secret' ? SECRET_COINS : c.file.endsWith('HighlandCow') ? COW_COINS[c.tier] : 1;
 const spritePath = c => TIERS[c.tier].folder + c.file + '.png';
+const trailOf = c => c.trail || TIERS[c.tier].trail || null;      // each secret wolf has its own trail
 
 // which shiny characters have been bought, saved in the browser
 let unlocked = new Set();
@@ -627,11 +702,17 @@ try {
 // so it can't simply be read from the page source. To change the code, run
 // this in the browser console and paste the result into ADMIN_HASH:
 //   crypto.subtle.digest('SHA-256', new TextEncoder().encode('yournewcode')).then(b => console.log([...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')))
-const ADMIN_HASH = '556d44561cc68b823b96a4f26299f0e3445c20443e521c11e12dadfa5161cd2d';
+const ADMIN_HASH = 'ec47d4c9fda5b92720b0d646440ec996f6f92317438668e6218ff8bc70f2ef32';
 let admin = false;
-try { admin = localStorage.getItem('sunsetFlight.admin') === '1'; } catch (e) {}
+const ADMIN_KEY = 'a' + ADMIN_HASH.slice(0, 12);   // changes whenever the code changes
+// admin mode is remembered with a piece of the code's hash, so changing the code turns it off everywhere
+try { admin = localStorage.getItem('sunsetFlight.admin') === ADMIN_KEY; } catch (e) {}
 
 const isUnlocked = i => CHARACTERS[i].tier === 'classic' || admin || unlocked.has(CHARACTERS[i].file);
+// the Secret set opens once your best score reaches 1,000 (admins can always see in)
+const secretOpen = () => admin || best >= SECRET_BEST;
+// a secret wolf you don't have yet shows only as a black outline, with no name
+const isHidden = i => CHARACTERS[i].tier === 'secret' && !isUnlocked(i);
 
 // Flight animation: Up, Level, Down, Level ... at 0.1 s per frame
 const FLAP_ORDER  = [0, 1, 2, 1];
@@ -776,6 +857,19 @@ let pillarCount = 0;         // pillars made this run, to know which get a coin
 let sparkles = [];           // little bursts where coins were collected
 coins = storedCount('sunsetFlight.coins');
 let earned = Math.max(coins, storedCount('sunsetFlight.earned'));   // coins collected in total (for the Coins leaderboard)
+
+// ---------- Mythic coins ----------
+// A mythic coin sits in the gap of every 1,000th pillar (scores 1,000, 2,000 ...).
+// Each one unlocks a secret wolf.
+const MYTHIC_EVERY = 1000;
+let mythic = storedCount('sunsetFlight.mythic');                            // mythic coins you have
+let mythicEarned = Math.max(mythic, storedCount('sunsetFlight.mythicEarned'));   // collected in total
+let runMythic = 0;           // mythic coins picked up this run
+let bestRaised = false;      // a mythic coin already counted this run's score as your best
+const MYTHIC_SVG = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<path fill="#2a0e5c" d="M3 0h4v1h1v1h1v1h1v4H9v1H8v1H7v1H3V9H2V8H1V7H0V3h1V2h1V1h1z"/>' +
+  '<path fill="#8b3ff0" d="M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1z"/>' +
+  '<path fill="#d9b8ff" d="M3 2h1v1H3zM2 3h1v1H2z"/><path fill="#fff7c2" d="M4 2h2v2h2v2H6v2H4V6H2V4h2z"/><path fill="#ffd23f" d="M4 4h2v2H4z"/></svg>';
 const COIN_SVG = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">' +
   '<path fill="#8a4b00" d="M3 0h4v1h1v1h1v1h1v4H9v1H8v1H7v1H3V9H2V8H1V7H0V3h1V2h1V1h1z"/>' +
   '<path fill="#ffd23f" d="M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1z"/>' +
@@ -940,7 +1034,7 @@ function gapLimits() {
   return { minY, maxY: Math.max(minY, skyBottom - GAP / 2 - 26) };   // never upside down on tiny screens
 }
 
-function addPillar(wx, prevGapY, coin = false) {
+function addPillar(wx, prevGapY, coin = false, mythicCoin = false) {
   const { minY, maxY } = gapLimits();
   let gapY = (prevGapY == null)
     ? minY + Math.random() * (maxY - minY)
@@ -950,7 +1044,7 @@ function addPillar(wx, prevGapY, coin = false) {
   for (let m = 0; m < CAP_W; m++) moss.push(Math.random() < 0.3 ? 1 + Math.floor(Math.random() * 3) : 0);
   const vines = [];
   for (let v = 0; v < 3; v++) vines.push({ x: 3 + Math.floor(Math.random() * (CAP_W - 6)), len: 3 + Math.floor(Math.random() * 6) });
-  pillars.push({ wx: Math.round(wx), gapY, moss, vines, coin });
+  pillars.push({ wx: Math.round(wx), gapY, moss, vines, coin, mythic: mythicCoin });
 }
 
 // Fill the screen with pillars (used behind the menu)
@@ -970,13 +1064,14 @@ function updatePillars() {
   const last = pillars[pillars.length - 1];
   const needNew = !last || last.wx - sx < W + CAP_W - SPACING;
   if (!needNew) return;
-  let coin = false;
+  let coin = false, mythicCoin = false;
   if (state === 'flying') {           // no coins on the menu's background pillars
     pillarCount++;
-    coin = pillarCount % COIN_EVERY === 0;
+    mythicCoin = pillarCount % MYTHIC_EVERY === 0;      // the 1,000th, 2,000th ... pillar
+    coin = !mythicCoin && pillarCount % COIN_EVERY === 0;
   }
-  if (!last) addPillar(sx + W + 20, null, coin);
-  else addPillar(last.wx + SPACING, last.gapY, coin);
+  if (!last) addPillar(sx + W + 20, null, coin, mythicCoin);
+  else addPillar(last.wx + SPACING, last.gapY, coin, mythicCoin);
 }
 
 // A spinning pixel coin, drawn on the overlay (fx) canvas so it shows in every world
@@ -996,13 +1091,106 @@ function drawCoin(g, cx, cy, t) {
   if (w > 0.6) rect(g, '#e0a100', cx, cy - 2, 1, 4);              // stamp in the middle
 }
 
+// The mythic coin: bigger than a coin, purple with a gold rim and a star,
+// and twinkles circling it. Its glow and light rays are drawn by drawMythicGlow.
+function drawMythicCoin(g, cx, cy, t) {
+  const r = 11;
+  const still = reduceMotion;
+  const w = still ? 1 : 0.65 + 0.35 * Math.abs(Math.cos(t / 520));   // turns slowly, never edge-on
+  const ring = (rad, colour) => {
+    for (let dy = -rad; dy <= rad; dy++) {
+      const half = Math.round(Math.sqrt(rad * rad - dy * dy) * w);
+      if (half >= 1) rect(g, colour, cx - half, cy + dy, half * 2, 1);
+    }
+  };
+  ring(r, '#2a0e5c');                  // dark edge
+  ring(r - 1, '#ffcf3a');              // gold rim
+  ring(r - 2, '#6d28d9');              // deep violet
+  ring(r - 4, '#9b5cff');              // lighter middle
+  for (let dy = -(r - 3); dy <= r - 5; dy++) {                       // shine on the left
+    const half = Math.round(Math.sqrt((r - 2) * (r - 2) - dy * dy) * w);
+    if (half >= 2) rect(g, '#e9d5ff', cx - half + 1, cy + dy, 1, 1);
+  }
+  const arm = Math.max(2, Math.round(5 * w));                        // the star
+  rect(g, '#fff7c2', cx - arm, cy, arm * 2 + 1, 1);
+  rect(g, '#fff7c2', cx, cy - 5, 1, 11);
+  rect(g, '#fff7c2', cx - 1, cy - 2, 3, 5);
+  rect(g, '#fff7c2', cx - 2, cy - 1, 5, 3);
+  rect(g, '#ffd23f', cx - 1, cy - 1, 3, 3);
+  rect(g, '#ffffff', cx, cy, 1, 1);
+  // four twinkles going round it
+  const spin = still ? 0.4 : t / 1100;
+  for (let k = 0; k < 4; k++) {
+    const a = spin + k * Math.PI / 2;
+    const x = Math.round(cx + Math.cos(a) * 19), y = Math.round(cy + Math.sin(a) * 19);
+    const size = still ? 2 : Math.round(1 + 1.5 * (1 + Math.sin(t / 170 + k * 1.9)));   // 1 to 4 pixels long
+    rect(g, '#ffffff', x, y, 1, 1);
+    rect(g, '#f0dcff', x - size, y, size * 2 + 1, 1);
+    rect(g, '#f0dcff', x, y - size, 1, size * 2 + 1);
+  }
+}
+
+// Behind each mythic coin: a soft golden-purple glow and slowly turning
+// light rays (drawn smooth, on the full-size screen), so you see it coming
+function drawMythicGlow(sx, t) {
+  const s = SCALE;
+  for (const p of pillars) {
+    if (!p.mythic) continue;
+    const cx = (p.wx - sx + PILLAR_W / 2) * s, cy = (p.gapY + 0.5) * s;
+    if (cx < -60 * s || cx > canvas.width + 60 * s) continue;
+    if (cx < (player.x - 30) * s) continue;              // passed it (collected): no glow left behind
+    const pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 230);
+    screen.save();
+    const R = (32 + pulse * 6) * s;
+    const glow = screen.createRadialGradient(cx, cy, 0, cx, cy, R);
+    glow.addColorStop(0, tint('rgba(120, 40, 230, 0.75)'));          // deep purple, so it shows on bright skies too
+    glow.addColorStop(0.45, tint('rgba(150, 70, 255, 0.4)'));
+    glow.addColorStop(1, tint('rgba(150, 70, 255, 0)'));
+    screen.fillStyle = glow;
+    screen.beginPath(); screen.arc(cx, cy, R, 0, Math.PI * 2); screen.fill();
+    const rays = 10, spin = reduceMotion ? 0 : t / 2600;
+    for (let i = 0; i < rays; i++) {
+      const a = spin + i * Math.PI * 2 / rays, len = (i % 2 ? 36 : 52) * s, wide = 0.085;
+      const beam = screen.createLinearGradient(cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+      beam.addColorStop(0, tint('rgba(255, 250, 235, 0.8)'));
+      beam.addColorStop(0.5, tint('rgba(200, 150, 255, 0.35)'));
+      beam.addColorStop(1, tint('rgba(170, 100, 255, 0)'));
+      screen.fillStyle = beam;
+      screen.beginPath();
+      screen.moveTo(cx, cy);
+      screen.lineTo(cx + Math.cos(a - wide) * len, cy + Math.sin(a - wide) * len);
+      screen.lineTo(cx + Math.cos(a + wide) * len, cy + Math.sin(a + wide) * len);
+      screen.closePath(); screen.fill();
+    }
+    screen.restore();
+  }
+  // the ring that bursts out when you collect one
+  for (const b of mythicBursts) {
+    const k = b.age / 0.7;
+    const x = (b.wx - sx) * s, y = b.y * s;
+    screen.save();
+    screen.globalAlpha = Math.max(0, 1 - k);
+    screen.lineWidth = Math.max(2, (1 - k) * 4 * s);
+    screen.strokeStyle = tint('#ffd23f');
+    screen.beginPath(); screen.arc(x, y, (8 + k * 60) * s, 0, Math.PI * 2); screen.stroke();
+    screen.strokeStyle = tint('#c084fc');
+    screen.beginPath(); screen.arc(x, y, (5 + k * 42) * s, 0, Math.PI * 2); screen.stroke();
+    screen.restore();
+  }
+}
+let mythicBursts = [];
+
 function drawSparkles(g, sx) {
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
   for (const s of sparkles) {
-    const k = s.age / 0.4;
-    const d = 3 + k * 10;
-    const colour = k < 0.5 ? '#fff3b0' : '#ffd23f';
-    for (const [dx, dy] of dirs) rect(g, colour, Math.round(s.wx - sx + dx * d), Math.round(s.y + dy * d), 1, 1);
+    const life = s.life || 0.4;
+    const k = s.age / life;
+    const d = s.mythic ? 5 + k * 30 : 3 + k * 10;
+    const colour = s.mythic ? (k < 0.5 ? '#f5e8ff' : '#c084fc') : (k < 0.5 ? '#fff3b0' : '#ffd23f');
+    for (const [dx, dy] of dirs) {
+      rect(g, colour, Math.round(s.wx - sx + dx * d), Math.round(s.y + dy * d), 1, 1);
+      if (s.mythic) rect(g, '#ffd23f', Math.round(s.wx - sx + dx * d * 0.6), Math.round(s.y + dy * d * 0.6), 1, 1);
+    }
   }
 }
 
@@ -1105,13 +1293,14 @@ const TRAIL_SPEED = 150;       // how fast the trail streams back, in game pixel
 const TRAIL_LIFE = TRAIL_LENGTH * 34 / TRAIL_SPEED * 1000;   // ms of flight the trail covers
 const TRAIL_HEIGHT = 0.82;     // thickness, as a share of the character's size
 const TRAIL_SEGMENTS = 32;
-const trailImgs = {};
-for (const t of TIER_ORDER) {
-  if (!TIERS[t].trail) continue;
+const trailImgs = {};            // trail pictures by file name
+for (const c of CHARACTERS) {
+  const src = trailOf(c);
+  if (!src || trailImgs[src]) continue;
   const img = new Image();
   img.onerror = () => console.warn('Missing trail image:', img.src);
-  img.src = TIERS[t].trail;
-  trailImgs[t] = img;
+  img.src = src;
+  trailImgs[src] = img;
 }
 let trail = [];                // recent positions: { t, y }, newest last
 
@@ -1133,7 +1322,7 @@ function trailY(when) {                           // where the character was at 
 }
 
 function drawTrail(t, hover) {
-  const tier = CHARACTERS[selected].tier, img = trailImgs[tier];
+  const img = trailImgs[trailOf(CHARACTERS[selected])];
   const size = PLAYER_SIZE, s = SCALE;
   const tipY = player.y + hover + 0.032 * size;
   recordTrail(t, tipY);
@@ -1322,6 +1511,7 @@ function checkScore() {
       pop(scoreEl);
       ding();
       if (p.coin) collectCoin(p);
+      if (p.mythic) collectMythic(p);
       // reached the next world? fade into it
       const next = worldForScore(score);
       if (next !== worldIndex) changeWorld(next);
@@ -1331,7 +1521,7 @@ function checkScore() {
 
 function collectCoin(p) {
   p.coin = false;
-  const times = CHARACTERS[selected].coinTimes || 1;   // Highland Cows in the shiny sets get more
+  const times = CHARACTERS[selected].coinTimes || 1;   // Highland Cows in the shiny sets and the secret wolves get more
   coins += times;
   earned += times;
   runCoins += times;
@@ -1342,6 +1532,28 @@ function collectCoin(p) {
   sparkles.push({ wx: p.wx + PILLAR_W / 2, y: p.gapY, age: 0 });
   coinSound();
 }
+
+// Passing the 1,000th (2,000th ...) pillar: a mythic coin
+function collectMythic(p) {
+  p.mythic = false;
+  mythic++;
+  mythicEarned++;
+  runMythic++;
+  if (score > best) { best = score; bestRaised = true; }   // reaching 1,000 opens the Secret set straight away
+  saveProgress(true);                 // too special to wait for the end of the run
+  mythicCountEl.textContent = mythic;
+  mythicHudEl.hidden = false;
+  pop(mythicHudEl);
+  mythicMsgEl.hidden = false;
+  pop(mythicMsgEl);
+  clearTimeout(mythicMsgTimer);
+  mythicMsgTimer = setTimeout(() => { mythicMsgEl.hidden = true; }, 2700);
+  sparkles.push({ wx: p.wx + PILLAR_W / 2, y: p.gapY, age: 0, life: 0.8, mythic: true });
+  if (!reduceMotion) mythicBursts.push({ wx: p.wx + PILLAR_W / 2, y: p.gapY + 0.5, age: 0 });
+  flash = reduceMotion ? 0 : Math.max(flash, 0.35);
+  mythicSound();
+}
+let mythicMsgTimer = 0;
 
 // restart a little "pop" animation on an element
 function pop(el) {
@@ -1419,6 +1631,39 @@ function getEcho() {
   return echo;
 }
 
+// A mythic coin: a sparkling run up two octaves over a warm chord
+function mythicSound() {
+  if (!audio || audio.state !== 'running' || !sfxOn) return;
+  try {
+    const start = audio.currentTime + 0.05;
+    const bus = audio.createGain();
+    bus.gain.value = 0.85;
+    bus.connect(sfxOut());
+    bus.connect(getEcho());
+    const tone = (freq, t, length, level, type = 'triangle') => {
+      const env = audio.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(level, t + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      env.connect(bus);
+      const osc = audio.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.connect(env);
+      osc.start(t);
+      osc.stop(t + length + 0.05);
+    };
+    // B4, E5, G#5, B5, E6, G#6, B6, E7
+    [493.9, 659.3, 830.6, 987.8, 1318.5, 1661.2, 1975.5, 2637].forEach((f, i) => {
+      const t = start + i * 0.055;
+      const last = i === 7;
+      tone(f, t, last ? 1.1 : 0.3, last ? 0.13 : 0.09);
+      tone(f * 2, t, last ? 0.9 : 0.2, 0.025, 'sine');             // shimmer an octave up
+    });
+    for (const f of [329.6, 415.3, 493.9]) tone(f, start + 0.1, 1.4, 0.045, 'sine');   // E major chord underneath
+  } catch (e) {}
+}
+
 // Coin sound: a quick rising sparkle (E - G# - B - E), starting just
 // after the ding and in the same key so they sound good together
 function coinSound() {
@@ -1457,10 +1702,10 @@ function coinSound() {
 
 // =====================================================================
 //   MUSIC
-//   Five original chiptune songs, played live with the Web Audio API
-//   (no music files). One for the menu and one for each world. Every
-//   song is in a key that has E, G# and B in it, so the ding and coin
-//   sounds always fit over the top.
+//   Thirteen original chiptune songs, played live with the Web Audio API
+//   (no music files): one for the menu, and twelve that the worlds share
+//   (each world picks one in WORLDS). Every song is in a key that has
+//   E, G# and B in it, so the ding and coin sounds always fit over the top.
 //
 //   How a song is written:
 //     bpm     speed
@@ -1495,7 +1740,7 @@ const SONGS = {
     ]
   },
 
-  // Sunset Peaks: bright and bouncy (E major)
+  // Sunset Ridge and other sunny worlds: bright and bouncy (E major)
   sunset: {
     bpm: 116, shift: -1, bars: 16, gain: 1.19,
     chords: 'F Dm Bb C F Am Gm C',
@@ -1513,7 +1758,7 @@ const SONGS = {
     ]
   },
 
-  // Sunlit Reef: floaty and bubbly (C# minor)
+  // Sunlit Reef and other seaside or floaty worlds: floaty and bubbly (C# minor)
   reef: {
     bpm: 96, shift: -3, bars: 16, gain: 0.8,
     chords: 'Em9 Cmaj7 Am7 Bm7 Em9 Cmaj7 Am7 D6',
@@ -1530,7 +1775,7 @@ const SONGS = {
     ]
   },
 
-  // Polar Lights: dreamy and twinkly (A major)
+  // Polar Lights and other night-time or magical worlds: dreamy and twinkly (A major)
   aurora: {
     bpm: 88, shift: 0, bars: 16, gain: 1.02,
     chords: 'Aadd9 C#m7 F#m7 Dmaj7 A Esus4 F#m7 Dmaj9',
@@ -1547,7 +1792,7 @@ const SONGS = {
     ]
   },
 
-  // Orbital Dusk: driving synthwave (C# minor)
+  // Orbital Dusk and other neon, fiery or busy worlds: driving synthwave (C# minor)
   space: {
     bpm: 124, shift: 1, bars: 16, gain: 1.28,
     chords: 'Cm Ab Eb Bb Cm Ab Fm G7',
@@ -1563,9 +1808,155 @@ const SONGS = {
       { vol: 0.42, drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'o.o.o.o.o.o.o.o.', oh: '..x...x...x...x.' },
                    fill:  { k: 'x...x...x...x...', s: '....x.......x.xx', h: 'o.o.o.o.o.o.....', oh: '..x...x...x.....' } }
     ]
+  },
+
+  // ----- themed songs (version 3), each shared by the worlds that suit it -----
+
+  // Blossom Bend, Lantern Valley, Bamboo Mist, Paper Skies: koto, bamboo flute and taiko (C# minor pentatonic)
+  eastern: {
+    bpm: 90, shift: 0, bars: 16, gain: 1.53,
+    chords: 'C#m7 Bsus2 Aadd9 Bsus4 C#m7 Esus2 Aadd9 Bsus4',
+    parts: [
+      { inst: 'koto',  vol: 0.34, unit: 2, echo: 0.5, melody: `
+        C#5 - E5 - F#5 - G#5 - | F#5 - - - E5 - C#5 - | E5 - - - B4 - C#5 - | E5 - - - - - . . |
+        G#5 - B5 - G#5 - F#5 - | E5 - F#5 - G#5 - - - | B5 - G#5 - F#5 - E5 - | F#5 - - - - - . . |
+        C#6 - - - B5 - G#5 - | B5 - - - F#5 - - - | G#5 - F#5 - E5 - C#5 - | E5 - F#5 - - - . . |
+        G#5 - F#5 - E5 - F#5 - | G#5 - - - B5 - - - | C#6 - B5 - G#5 - F#5 - | E5 - - - C#5 - - - |` },
+      { inst: 'shaku', vol: 0.16, unit: 4, from: 8, echo: 0.75, melody: `
+        . . G#4 - | B4 - - - | C#5 - - - | B4 - - - | . . E5 - | G#5 - - - | F#5 - - - | E5 - - - |` },
+      { inst: 'pad',   vol: 0.06, gen: 'pad', lo: 56, lowpass: 1500 },
+      { inst: 'harp',  vol: 0.07, gen: 'arp', unit: 2, pattern: '0 . 2 . 1 . 3 .', lo: 61, echo: 0.75 },
+      { inst: 'sub',   vol: 0.17, gen: 'bass', unit: 2, rhythm: '1 - - - 5 - - .', lo: 37 },
+      { vol: 0.42, drums: { tk: 'x.......x..o....', r: '....o.......o...', sh: '..o...o...o...o.' },
+                   fill:  { tk: 'x.......x.x.x.xx', r: '....o...........', sh: '..o...o.........' } }
+    ]
+  },
+
+  // Cactus Canyon, Pharaoh Sands, Sunset Express: a snake-charmer reed over hand drums (E Phrygian dominant)
+  desert: {
+    bpm: 104, shift: 0, bars: 16, gain: 1.7,
+    chords: 'E E F E Am Dm F E',
+    parts: [
+      { inst: 'reed',  vol: 0.24, unit: 2, lowpass: 2600, echo: 0.75, melody: `
+        E5 - F5 - G#5 - A5 - | G#5 - F5 - E5 - - - | F5 - G#5 - A5 - C6 - | B5 - A5 - G#5 - - - |
+        A5 - B5 - C6 - B5 - | A5 - G#5 - F5 - D5 - | F5 - E5 - F5 - G#5 - | E5 - - - - - . . |
+        E6 - D6 - C6 - B5 - | C6 - B5 - A5 - G#5 - | A5 - G#5 - F5 - A5 - | G#5 - - - E5 - - - |
+        C6 - - - B5 - A5 - | D6 - C6 - A5 - F5 - | A5 - G#5 - A5 - F5 - | E5 - - - - - . . |` },
+      { inst: 'pad',   vol: 0.06, gen: 'pad', lo: 52, lowpass: 1200 },
+      { inst: 'pluck', vol: 0.12, gen: 'arp', unit: 2, pattern: '0 . 1 . 2 1 0 .', lo: 52, lowpass: 2200 },
+      { inst: 'sub',   vol: 0.19, gen: 'bass', unit: 2, rhythm: '1 . 1 . 5 . 1 .', lo: 40 },
+      { vol: 0.44, drums: { k: 'x.....x...x.....', r: '...x.x...x..x.x.', sh: 'o.o.o.o.o.o.o.o.', tom: '..............o.' },
+                   fill:  { k: 'x.....x...x.....', r: '...x.x...x..xxxx', sh: 'o.o.o.o.o.o.....', tom: '........o.o.x.x.' } }
+    ]
+  },
+
+  // Witching Hour, Dragon Keep: a spooky organ with a ticking clock (A harmonic minor)
+  spooky: {
+    bpm: 96, shift: 0, bars: 16, gain: 1.07,
+    chords: 'Am E7 E Am F Dm E7 Am',
+    parts: [
+      { inst: 'organ', vol: 0.15, unit: 2, lowpass: 2600, echo: 0.5, melody: `
+        A4 - C5 - E5 - A5 - | G#5 - - - F5 - D5 - | E5 - - - B4 - G#4 - | A4 - - - - - . . |
+        C5 - F5 - A5 - C6 - | B5 - A5 - F5 - D5 - | E5 - G#5 - B5 - D6 - | C6 - B5 - A5 - - - |
+        E6 - - - C6 - A5 - | G#5 - B5 - D6 - - - | B5 - G#5 - E5 - G#5 - | A5 - - - E5 - - - |
+        F5 - E5 - F5 - A5 - | A5 - F5 - D5 - F5 - | E5 - D5 - B4 - G#4 - | A4 - - - - - . . |` },
+      { inst: 'musicbox', vol: 0.10, gen: 'arp', unit: 2, pattern: '2 . 1 . 0 . 1 .', lo: 69, from: 8, echo: 0.75 },
+      { inst: 'pad',   vol: 0.05, gen: 'pad', lo: 52, lowpass: 900 },
+      { inst: 'pluck', vol: 0.20, gen: 'bass', unit: 2, rhythm: '1 . 5 . 1 . 5 .', lo: 40, lowpass: 1400 },
+      { vol: 0.40, drums: { k: 'x...............', r: 'o...o...o...o...', tom: '............x...' },
+                   fill:  { k: 'x...............', r: 'o...o...o...o...', tom: '........x.x.x.x.' } }
+    ]
+  },
+
+  // Corsair Cove, Fjord Harbour: a stomping sea shanty on the accordion (F# minor)
+  shanty: {
+    bpm: 112, shift: 0, bars: 16, gain: 1.83,
+    chords: 'F#m E F#m C#m F#m E D C#m',
+    parts: [
+      { inst: 'accordion', vol: 0.20, unit: 2, lowpass: 2600, melody: `
+        F#5 - A5 - C#6 - A5 - | G#5 - B5 - E5 - G#5 - | A5 - F#5 - C#5 - F#5 - | E5 - - - C#5 - - - |
+        F#5 - G#5 - A5 - B5 - | C#6 - B5 - A5 - G#5 - | F#5 - A5 - D5 - F#5 - | E5 - - - G#5 - - - |
+        C#6 - C#6 - B5 - A5 - | B5 - B5 - A5 - G#5 - | A5 - C#6 - F#6 - C#6 - | B5 - - - G#5 - - - |
+        A5 - F#5 - A5 - C#6 - | B5 - G#5 - E5 - G#5 - | A5 - F#5 - D5 - E5 - | G#5 - E5 - C#5 - - - |` },
+      { inst: 'harp',  vol: 0.08, gen: 'arp', unit: 2, pattern: '. 1 . 2 . 1 . 2', lo: 61 },
+      { inst: 'bass',  vol: 0.24, gen: 'bass', unit: 2, rhythm: '1 . 5 . 1 . 5 .', lo: 40 },
+      { vol: 0.44, drums: { k: 'x.......x.......', cl: '....x.......x...', sh: '..o...o...o...o.' },
+                   fill:  { k: 'x.......x...x.x.', cl: '....x.......xxx.', sh: '..o...o...o.....' } }
+    ]
+  },
+
+  // Starlight Pier, Disco Skyline: four-on-the-floor disco with a slap bass (C# Dorian)
+  disco: {
+    bpm: 118, shift: 0, bars: 16, gain: 1.49,
+    chords: 'C#m7 F#7 C#m7 F#7 Emaj7 D#m7 C#m7 F#7',
+    parts: [
+      { inst: 'lead',  vol: 0.26, unit: 2, lowpass: 3200, echo: 0.5, melody: `
+        G#5 - . G#5 B5 - G#5 - | A#5 - G#5 - F#5 - E5 - | G#5 - . G#5 B5 - C#6 - | A#5 - - - - - . . |
+        B5 - G#5 - E5 - G#5 - | F#5 - - - D#5 - F#5 - | E5 - G#5 - B5 - G#5 - | A#5 - - - C#6 - - - |
+        C#6 - . C#6 E6 - C#6 - | A#5 - C#6 - A#5 - F#5 - | G#5 - . G#5 B5 - E6 - | D#6 - C#6 - A#5 - - - |
+        B5 - G#5 - B5 - D#6 - | C#6 - A#5 - F#5 - A#5 - | G#5 - E5 - G#5 - B5 - | A#5 - - - G#5 - - - |` },
+      { inst: 'synpad', vol: 0.05, gen: 'pad', lo: 56, lowpass: 1300 },
+      { inst: 'pluck', vol: 0.13, gen: 'arp', unit: 1, pattern: '. . 0 . . . 2 . . . 1 . . . 3 .', lo: 61, lowpass: 2800 },
+      { inst: 'slap',  vol: 0.20, gen: 'bass', unit: 1, rhythm: '1 . 8 . 1 . 8 . 1 . 8 . 1 8 5 8', lo: 37, lowpass: 1600 },
+      { vol: 0.42, drums: { k: 'x...x...x...x...', cl: '....x.......x...', h: 'o.o.o.o.o.o.o.o.', oh: '..x...x...x...x.' },
+                   fill:  { k: 'x...x...x...x...', cl: '....x.......x.x.', h: 'o.o.o.o.o.o.....', oh: '..x...x...x.xxxx' } }
+    ]
+  },
+
+  // Ember Caldera, Thunder Cape: fast fiery rock with power chords (C# minor)
+  fiery: {
+    bpm: 132, shift: 0, bars: 16, gain: 1.61,
+    chords: 'C#m A B C#m C#m A E B',
+    parts: [
+      { inst: 'guitar', vol: 0.13, unit: 2, lowpass: 1700, melody: `
+        C#4 C#4 . C#4 C#4 . E4 C#4 | A3 A3 . A3 A3 . C#4 A3 | B3 B3 . B3 B3 . D#4 B3 | C#4 C#4 . C#4 E4 . F#4 G#4 |
+        C#4 C#4 . C#4 C#4 . E4 C#4 | A3 A3 . A3 A3 . C#4 A3 | E4 E4 . E4 E4 . G#4 E4 | B3 B3 B3 B3 D#4 D#4 F#4 F#4 |` },
+      { inst: 'synlead', vol: 0.24, unit: 2, from: 4, lowpass: 3000, echo: 0.75, melody: `
+        G#5 - - - E5 - G#5 - | C#6 - - - B5 - A5 - | B5 - - - F#5 - D#5 - | E5 - - - - - . . |
+        G#5 - B5 - C#6 - E6 - | E6 - C#6 - B5 - A5 - | G#5 - E5 - G#5 - B5 - | A5 - G#5 - F#5 - D#5 - |
+        C#6 - - - C#6 - E6 - | C#6 - - - A5 - - - | B5 - - - D#6 - F#6 - | E6 - D#6 - C#6 - B5 - |
+        G#5 - - - B5 - C#6 - | E6 - - - C#6 - A5 - | B5 - G#5 - E5 - G#5 - | F#5 - - - D#5 - - - |` },
+      { inst: 'sawbass', vol: 0.17, gen: 'bass', unit: 2, rhythm: '1 1 1 1 1 1 1 1', lo: 37, lowpass: 650 },
+      { vol: 0.46, drums: { k: 'x.x...x.x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+                   fill:  { k: 'x.x...x.x.......', s: '....x.......x...', h: 'x.x.x.x.x.......', tom: '........x.x.xxxx' } }
+    ]
+  },
+
+  // Sugar Peaks, Toadstool Grove, Toybox Town: a wind-up music box with a bouncy toy band (A major)
+  toybox: {
+    bpm: 120, shift: 0, bars: 16, gain: 1.27,
+    chords: 'A F#m D E A F#m Bm7 E',
+    parts: [
+      { inst: 'musicbox', vol: 0.36, unit: 2, echo: 0.5, melody: `
+        E5 - A5 - C#6 - A5 - | F#5 - A5 - C#6 - - - | D6 - C#6 - B5 - A5 - | G#5 - B5 - E5 - - - |
+        A5 - B5 - C#6 - E6 - | C#6 - A5 - F#5 - A5 - | B5 - D6 - F#6 - D6 - | E6 - - - - - . . |
+        C#6 - E6 - C#6 - A5 - | A5 - C#6 - A5 - F#5 - | F#5 - A5 - D6 - F#6 - | E6 - D6 - B5 - G#5 - |
+        A5 - C#6 - E6 - A6 - | F#6 - E6 - C#6 - A5 - | B5 - A5 - F#5 - B5 - | G#5 - - - B5 - - - |` },
+      { inst: 'pluck', vol: 0.12, gen: 'arp', unit: 2, pattern: '0 2 1 2 0 2 1 2', lo: 64, lowpass: 3000, from: 8 },
+      { inst: 'bass',  vol: 0.22, gen: 'bass', unit: 2, rhythm: '1 . 5 . 8 . 5 .', lo: 40 },
+      { vol: 0.38, drums: { k: 'x.......x.......', r: '....x.......x...', h: '..o...o...o...o.' },
+                   fill:  { k: 'x.......x.......', r: '....x.......x.xx', h: '..o...o...o.....', b: '.............x..' } }
+    ]
+  },
+
+  // Crown of Dawn: the grand finale, brass fanfare and bells (E major)
+  finale: {
+    bpm: 108, shift: 0, bars: 16, gain: 1.38,
+    chords: 'E B C#m A E G#m A B7',
+    parts: [
+      { inst: 'brass', vol: 0.17, unit: 2, lowpass: 2600, echo: 0.5, melody: `
+        B4 - - E5 G#5 - - - | F#5 - - - D#5 - B4 - | E5 - G#5 - C#6 - B5 - | A5 - - - - - . . |
+        B5 - - - G#5 - E5 - | D#5 - G#5 - B5 - D#6 - | C#6 - B5 - A5 - C#6 - | B5 - - - - - . . |
+        E6 - - - B5 - G#5 - | F#5 - - - B5 - D#6 - | E6 - D#6 - C#6 - G#5 - | A5 - - - C#6 - E6 - |
+        G#6 - - - E6 - B5 - | D#6 - B5 - G#5 - B5 - | C#6 - B5 - A5 - F#5 - | G#5 - - - F#5 - - - |` },
+      { inst: 'bell',  vol: 0.18, gen: 'arp', unit: 4, pattern: '2 1 0 1', lo: 76, from: 8, echo: 0.75 },
+      { inst: 'synpad', vol: 0.06, gen: 'pad', lo: 56, lowpass: 1500 },
+      { inst: 'sub',   vol: 0.19, gen: 'bass', unit: 2, rhythm: '1 - - 5 1 - 5 -', lo: 40 },
+      { vol: 0.42, drums: { k: 'x.......x.......', s: '....x.......x...', sh: 'o.o.o.o.o.o.o.o.' },
+                   fill:  { k: 'x.......x.......', s: '....x...........', sh: 'o.o.o.o.........', tom: '........x.xxxxxx' } }
+    ]
   }
 };
-const WORLD_SONGS = ['sunset', 'reef', 'aurora', 'space'];   // same order as WORLDS
 
 // --- turning the written songs into notes ---
 const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -1737,6 +2128,16 @@ const INSTRUMENTS = {
   bass:    (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'triangle', a: 0.005, dec: 0.3, sus: 0.7, rel: 0.05 }),
   sub:     (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.01, dec: 0.4, sus: 0.8, rel: 0.1, oscs: [{ wave: 'sine' }, { wave: 'triangle', mult: 2, level: 0.25 }] }),
   sawbass: (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'sawtooth', a: 0.004, dec: 0.15, sus: 0.6, rel: 0.04 }),
+  // for the themed songs added in version 3
+  koto:    (k, o, t, f, d, v) => tone(k, o, t, f, Math.max(d, 0.25), v, { wave: 'triangle', a: 0.002, dec: 0.35, sus: 0, rel: 0.25, oscs: [{}, { wave: 'sine', mult: 2, level: 0.35 }, { wave: 'sine', mult: 3, level: 0.12 }] }),
+  shaku:   (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'sine', a: 0.09, dec: 0.4, sus: 0.85, rel: 0.2, vibrato: 0.012, oscs: [{}, { wave: 'triangle', level: 0.15 }, { mult: 2, level: 0.08 }] }),
+  reed:    (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.03, dec: 0.3, sus: 0.85, rel: 0.08, vibrato: 0.011, oscs: [{ wave: 'pulse12', level: 0.7 }, { wave: 'sawtooth', detune: 4, level: 0.3 }] }),
+  organ:   (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'sine', a: 0.02, dec: 0.2, sus: 1, rel: 0.15, vibrato: 0.004, oscs: [{}, { mult: 2, level: 0.5 }, { mult: 3, level: 0.25 }, { mult: 4, level: 0.18 }] }),
+  accordion: (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.03, dec: 0.2, sus: 0.85, rel: 0.06, oscs: [{ wave: 'pulse25', detune: -6, level: 0.5 }, { wave: 'pulse25', detune: 7, level: 0.5 }] }),
+  brass:   (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.04, dec: 0.3, sus: 0.75, rel: 0.1, vibrato: 0.003, oscs: [{ wave: 'sawtooth', level: 0.55 }, { wave: 'sawtooth', detune: 8, level: 0.45 }] }),
+  musicbox: (k, o, t, f, d, v) => tone(k, o, t, f, Math.max(d, 0.4), v, { wave: 'sine', a: 0.002, dec: 0.5, sus: 0, rel: 0.4, oscs: [{}, { mult: 3, level: 0.18 }, { mult: 5.4, level: 0.05 }] }),
+  guitar:  (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { a: 0.003, dec: 0.25, sus: 0.55, rel: 0.05, oscs: [{ wave: 'sawtooth', level: 0.5 }, { wave: 'sawtooth', mult: 1.4983, level: 0.35 }, { wave: 'pulse25', mult: 0.5, level: 0.3 }] }),   // power chord: note, fifth and octave below
+  slap:    (k, o, t, f, d, v) => tone(k, o, t, f, d, v, { wave: 'pulse25', a: 0.002, dec: 0.12, sus: 0.3, rel: 0.03, oscs: [{}, { wave: 'triangle', level: 0.6 }] }),
   // drums (the note number is ignored)
   k:  (k, o, t, f, d, v) => {                  // kick: a quick drop in pitch
     const ctx = k.ctx, osc = ctx.createOscillator(), env = ctx.createGain();
@@ -1757,6 +2158,32 @@ const INSTRUMENTS = {
   oh: (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.28, 'highpass', 7000, 0.7, 0.06, 0.35),
   sh: (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.3, 'bandpass', 5500, 1.2, 0.02, 0.12),
   r:  (k, o, t, f, d, v) => noiseHit(k, o, t, v * 0.5, 'bandpass', 3200, 5, 0.01, 0.08),
+  tom: (k, o, t, f, d, v) => {                 // tom: a pitched thump
+    const ctx = k.ctx, osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(210, t);
+    osc.frequency.exponentialRampToValueAtTime(85, t + 0.18);
+    env.gain.setValueAtTime(v * 0.8, t);
+    env.gain.setTargetAtTime(0, t + 0.03, 0.09);
+    osc.connect(env); env.connect(o);
+    osc.start(t); osc.stop(t + 0.5);
+    osc.onended = () => env.disconnect();
+  },
+  tk: (k, o, t, f, d, v) => {                  // taiko: a deep drum that booms
+    const ctx = k.ctx, osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(52, t + 0.25);
+    env.gain.setValueAtTime(v, t);
+    env.gain.setTargetAtTime(0, t + 0.04, 0.16);
+    osc.connect(env); env.connect(o);
+    osc.start(t); osc.stop(t + 0.9);
+    osc.onended = () => env.disconnect();
+    noiseHit(k, o, t, v * 0.25, 'lowpass', 900, 0.7, 0.03, 0.15);
+  },
+  cl: (k, o, t, f, d, v) => {                  // clap: three quick bursts
+    for (const [dt, lv] of [[0, 0.5], [0.011, 0.45], [0.022, 0.7]]) noiseHit(k, o, t + dt, v * lv, 'bandpass', 1400, 1.1, dt === 0.022 ? 0.05 : 0.008, 0.25);
+  },
   b:  (k, o, t, f, d, v) => {                  // a bubble rising
     const ctx = k.ctx, osc = ctx.createOscillator(), env = ctx.createGain();
     osc.type = 'sine';
@@ -1863,7 +2290,8 @@ function musicChain() {
 function wantedSong() {
   if (!musicOn || musicVol === 0 || state === 'dead') return null;
   if (state === 'menu') return 'menu';
-  return WORLD_SONGS[shownWorld(worldIndex)] || 'sunset';
+  const w = WORLDS[shown];
+  return (w && w.song) || 'sunset';            // the game's own sunset plays the sunset song
 }
 
 // How muffled the music is: 1 when paused, easing back during the countdown
@@ -1888,6 +2316,9 @@ function musicTick() {
     }
     for (const p of players) p.schedule(now + LOOKAHEAD);
     players = players.filter(p => { if (!p.finished(now)) return true; p.disconnect(); return false; });
+    // switching songs very quickly: keep only the 3 newest fading songs, cut the older echo tails
+    const fading = players.filter(p => p.stopAt !== Infinity);
+    while (fading.length > 3) { const old = fading.shift(); old.disconnect(); players.splice(players.indexOf(old), 1); }
     const duck = wantedDuck();
     if (duck !== duckLevel && (Math.abs(duck - duckLevel) > 0.01 || duck === 0 || duck === 1)) {
       duckLevel = duck;
@@ -1984,7 +2415,7 @@ let shownCount = 0;
 // Everything needed to carry on a run later, as plain data
 function getRunData() {
   return {
-    character: selected, scrollX, pillars, score, runCoins, pillarCount,
+    character: selected, scrollX, pillars, score, runCoins, pillarCount, runMythic, bestRaised,
     playerWX: scrollX + player.x,     // where you are in the world (works on any screen size)
     player: { y: player.y, vy: player.vy, angle: player.angle }
   };
@@ -2054,7 +2485,7 @@ function cleanPillar(p) {
   const vines = (Array.isArray(p.vines) ? p.vines : []).slice(0, 3)
     .filter(v => v && Number.isFinite(v.x) && Number.isFinite(v.len))
     .map(v => ({ x: clamp(Math.floor(v.x), 1, CAP_W - 2), len: clamp(Math.floor(v.len), 0, 10) }));
-  return { wx: Math.round(wx), gapY: Math.round(clamp(gapY, minY, maxY)), moss, vines, coin: p.coin === true, scored: p.scored === true };
+  return { wx: Math.round(wx), gapY: Math.round(clamp(gapY, minY, maxY)), moss, vines, coin: p.coin === true, mythic: p.mythic === true, scored: p.scored === true };
 }
 
 // Put a saved run back exactly as it was, paused
@@ -2072,6 +2503,8 @@ function restoreRun(r) {
   pillars = cleaned;
   score = Math.max(0, Math.floor(finite(r.score)));
   runCoins = Math.max(0, Math.floor(finite(r.runCoins)));
+  runMythic = Math.max(0, Math.floor(finite(r.runMythic)));
+  bestRaised = r.bestRaised === true;
   pillarCount = Math.max(0, Math.floor(finite(r.pillarCount)));
   setWorld(worldForScore(score));     // back into the world you paused in
   player.y = clamp(finite(r.player.y, skyBottom * 0.45), PLAYER_SIZE * 0.3, skyBottom - FEET - 1);
@@ -2079,6 +2512,7 @@ function restoreRun(r) {
   player.angle = clamp(finite(r.player.angle), -25, 80);
   player.grounded = false;
   sparkles = [];
+  mythicBursts = [];
   flash = 0;
   scoreEl.textContent = score;
   coinCountEl.textContent = coins;
@@ -2088,6 +2522,9 @@ function restoreRun(r) {
   backBtn.hidden = true;
   scoreEl.hidden = false;
   coinsEl.hidden = false;
+  mythicCountEl.textContent = mythic;
+  mythicHudEl.hidden = mythic === 0;
+  mythicMsgEl.hidden = true;
   pauseGame();
   return true;
 }
@@ -2116,8 +2553,8 @@ function showGameOver() {
   overShownAt = performance.now();
   overSprite.style.backgroundImage = `url('${spritePath(CHARACTERS[selected])}')`;
   overText.textContent = deathCause === 'ground' ? 'You hit the ground' : 'You hit a pillar';
-  const isNewBest = score > best;
-  if (isNewBest) best = score;
+  const isNewBest = score > best || bestRaised;      // a mythic coin may have counted it already
+  if (score > best) best = score;
   saveProgress(true);                 // best score and coins go to your account
   overScore.textContent = score;
   overBest.textContent = best;
@@ -2125,8 +2562,13 @@ function showGameOver() {
   gameOverTune(isNewBest);
   overCoins.textContent = '+' + runCoins + (runCoins === 1 ? ' coin' : ' coins');
   overCoinTotal.textContent = '(' + coins + ' total)';
+  overMythicEl.hidden = runMythic === 0;
+  overMythicText.textContent = '+' + runMythic + (runMythic === 1 ? ' mythic coin' : ' mythic coins');
+  overMythicTotal.textContent = '(' + mythic + ' total)';
   scoreEl.hidden = true;
   coinsEl.hidden = true;
+  mythicHudEl.hidden = true;
+  mythicMsgEl.hidden = true;
   overEl.hidden = false;
   backBtn.hidden = true;
   toMenuBtn.focus({ preventScroll: true });
@@ -2167,58 +2609,136 @@ function drawPlayer(t) {
 // =====================================================================
 const WORLD_EVERY = 30;      // points per world
 const FADE_TIME   = 1.5;     // seconds to fade from one world to the next
+// Every world, in the order you fly through them. A new one starts every
+// 30 points, and the last one (Crown of Dawn) stays from 990 onwards.
+// Each world's pictures are in worlds/<folder>/: Background, Upper, Lower and Floor.png
+//   song:  which song plays there (any of the SONGS below the menu's)
+//   cap:   where the solid part of the cap is, in picture pixels from the gap
+//          (flower, spike, crown and other tips are left out so the hitbox is forgiving)
+//   capW:  width of the solid cap, in picture pixels (the whole picture is 96 wide)
+//   shaft: width of the pillar below the cap, in picture pixels
 const WORLDS = [
-  { name: 'Sunset Peaks' },
-  // cap: where the solid part of the cap is, in image pixels from the gap
-  // (coral, weed and snow tips are left out so the hitbox is forgiving)
-  // shaft: width of the pillar shaft, in image pixels
-  { name: 'Sunlit Reef',  folder: 'Reef',   cap: [26, 62], shaft: 60 },
-  { name: 'Polar Lights', folder: 'Aurora', cap: [8, 50],  shaft: 56 },
-  { name: 'Orbital Dusk', folder: 'Space',  cap: [4, 48],  shaft: 60 }
+  { folder: '000', name: 'Sunset Ridge',    song: 'sunset', cap: [4, 39],  capW: 90, shaft: 78 },
+  { folder: '030', name: 'Orbital Dusk',    song: 'space',  cap: [4, 48],  capW: 90, shaft: 60 },
+  { folder: '060', name: 'Polar Lights',    song: 'aurora', cap: [8, 50],  capW: 90, shaft: 56 },
+  { folder: '090', name: 'Sunlit Reef',     song: 'reef',   cap: [26, 62], capW: 90, shaft: 60 },
+  { folder: '120', name: 'Blossom Bend',    song: 'eastern', cap: [6, 62],  capW: 78, shaft: 44 },
+  { folder: '150', name: 'Cactus Canyon',   song: 'desert', cap: [14, 70], capW: 75, shaft: 52 },
+  { folder: '180', name: 'Parrot Bay',      song: 'reef',   cap: [4, 66],  capW: 74, shaft: 38 },
+  { folder: '210', name: 'Neon Heights',    song: 'space',  cap: [8, 62],  capW: 84, shaft: 56 },
+  { folder: '240', name: 'Lantern Valley',  song: 'eastern', cap: [6, 66],  capW: 60, shaft: 48 },
+  { folder: '270', name: 'Maple Hollow',    song: 'sunset', cap: [6, 68],  capW: 74, shaft: 48 },
+  { folder: '300', name: 'Sugar Peaks',     song: 'toybox',   cap: [8, 66],  capW: 82, shaft: 50 },
+  { folder: '330', name: 'Ember Caldera',   song: 'fiery',  cap: [6, 54],  capW: 81, shaft: 52 },
+  { folder: '360', name: 'Corsair Cove',    song: 'shanty',   cap: [14, 64], capW: 86, shaft: 46 },
+  { folder: '390', name: 'Brassworks',      song: 'space',  cap: [10, 66], capW: 79, shaft: 46 },
+  { folder: '420', name: 'Bamboo Mist',     song: 'eastern',   cap: [4, 60],  capW: 85, shaft: 40 },
+  { folder: '450', name: 'Witching Hour',   song: 'spooky', cap: [28, 78], capW: 84, shaft: 52 },
+  { folder: '480', name: 'Balloon Meadow',  song: 'sunset', cap: [0, 48],  capW: 90, shaft: 46 },
+  { folder: '510', name: 'Pharaoh Sands',   song: 'desert',  cap: [4, 66],  capW: 76, shaft: 52 },
+  { folder: '540', name: 'Firefly Fen',     song: 'aurora', cap: [4, 60],  capW: 88, shaft: 50 },
+  { folder: '570', name: 'Sunset Express',  song: 'desert',  cap: [6, 66],  capW: 88, shaft: 52 },
+  { folder: '600', name: 'Amethyst Grotto', song: 'aurora', cap: [22, 76], capW: 76, shaft: 50 },
+  { folder: '630', name: 'Fjord Harbour',   song: 'shanty',   cap: [0, 68],  capW: 80, shaft: 50 },
+  { folder: '660', name: 'Acacia Plains',   song: 'sunset', cap: [2, 72],  capW: 76, shaft: 52 },
+  { folder: '690', name: 'Starlight Pier',  song: 'disco', cap: [0, 64],  capW: 84, shaft: 52 },
+  { folder: '720', name: 'Cloud Sanctuary', song: 'reef',   cap: [0, 58],  capW: 80, shaft: 52 },
+  { folder: '750', name: 'Disco Skyline',   song: 'disco',  cap: [0, 56],  capW: 81, shaft: 52 },
+  { folder: '780', name: 'Toadstool Grove', song: 'toybox', cap: [0, 64],  capW: 78, shaft: 48 },
+  { folder: '810', name: 'Thunder Cape',    song: 'fiery',  cap: [10, 58], capW: 92, shaft: 60 },
+  { folder: '840', name: 'Dragon Keep',     song: 'spooky', cap: [14, 64], capW: 88, shaft: 66 },
+  { folder: '870', name: 'Toybox Town',     song: 'toybox', cap: [14, 48], capW: 94, shaft: 60 },
+  { folder: '900', name: 'Event Horizon',   song: 'space',  cap: [2, 64],  capW: 74, shaft: 58 },
+  { folder: '930', name: 'Paper Skies',     song: 'eastern',   cap: [14, 52], capW: 92, shaft: 56 },
+  { folder: '960', name: 'Prism Falls',     song: 'aurora', cap: [0, 56],  capW: 83, shaft: 52 },
+  { folder: '990', name: 'Crown of Dawn',   song: 'finale', cap: [34, 74], capW: 80, shaft: 56 }
 ];
-// The world images are 3x the size of the game's pixels
+const LAYERS = ['Background', 'Upper', 'Lower', 'Floor'];
+// The world pictures are 3x the size of the game's pixels
 // (their 204px gap = the game's 68px gap, their 90px floor = 30px ground)
 const ART = 3;
-const CAP_WIDTH_ART = 90;    // solid cap width in image pixels (the full cap is 96)
+const BUILT_IN = -1;         // the sunset drawn by the game itself: shown until the first world's pictures arrive
 
-let worldIndex = 0;          // world being shown
-let fadeFrom = -1;           // world fading out (-1 when not fading)
+let worldIndex = 0;          // the world your score has reached
+let shown = BUILT_IN;        // the world on screen (it waits until that world's pictures are ready)
+let fadeFrom = null;         // the world fading out (null when not fading)
 let fadeT = 0;               // seconds into the fade
 
-// load every world's four layers up front so fades are instant
-for (const w of WORLDS) {
-  if (!w.folder) continue;
-  w.img = {};
-  for (const layer of ['Background', 'Upper', 'Lower', 'Floor']) {
-    const img = new Image();
-    img.onerror = () => console.warn('Missing world image:', img.src);
-    img.src = `worlds/${w.folder}/${w.folder}_${layer}.png`;
-    w.img[layer] = img;
+const isLoaded = img => !!img && img.complete && img.naturalWidth > 0;
+
+// A world's pictures load only when they're about to be needed, and are let go
+// once you've flown past, so phones don't download or hold all 34 worlds at once.
+function loadWorld(i) {
+  const w = WORLDS[i];
+  if (!w || (w.img && !(w.failed && Date.now() > w.retryAt))) return;   // loaded, loading, or waiting to try again
+  w.failed = false;
+  const img = {};
+  w.img = img;
+  for (const layer of LAYERS) {
+    const pic = new Image();
+    pic.decoding = 'async';
+    pic.onload = () => {
+      // unpack the picture now, not when it's first drawn, so the fade doesn't stutter
+      const unpacked = pic.decode ? pic.decode().catch(() => {}) : Promise.resolve();
+      unpacked.then(() => {
+        if (w.img !== img) return;                 // let go while loading
+        pic.ready = true;
+        if (colourMode !== 'off') art(pic);        // colour blind copy made ahead of time too
+      });
+    };
+    pic.onerror = () => {
+      if (w.img !== img) return;
+      console.warn('Missing world picture:', pic.src);
+      w.failed = true;
+      w.retryAt = Date.now() + 15000;              // try again in a bit (it may have been a dropped connection)
+    };
+    pic.src = `worlds/${w.folder}/${layer}.png`;
+    img[layer] = pic;
   }
 }
-const isLoaded = img => img && img.complete && img.naturalWidth > 0;
 
-// A world can only be shown once all four of its images have loaded.
-// Until then (or if one is missing) the sunset world is shown instead, so
-// the screen never ends up half-drawn and the hitboxes match what you see.
-function shownWorld(i) {
+function worldReady(i) {
   const w = WORLDS[i];
-  if (!w || !w.folder) return 0;
-  return Object.values(w.img).every(isLoaded) ? i : 0;
+  return !!(w && w.img) && LAYERS.every(l => w.img[l].ready && isLoaded(w.img[l]));
+}
+
+// keep the first world (the menu's), the one on screen, the one you've
+// reached and the next one; let go of the rest
+function keepWorldsLoaded() {
+  const keep = [0, shown, fadeFrom, worldIndex, worldIndex + 1];
+  WORLDS.forEach((w, i) => {
+    if (keep.includes(i)) loadWorld(i);
+    else if (w.img) { w.img = null; w.failed = false; }
+  });
 }
 
 function worldForScore(n) {
-  return Math.floor(n / WORLD_EVERY) % WORLDS.length;
+  return Math.max(0, Math.min(Math.floor(n / WORLD_EVERY), WORLDS.length - 1));
 }
 
+// reached the next world: it fades in as soon as its pictures are ready (see updateWorlds)
 function changeWorld(i) {
-  if (shownWorld(i) === shownWorld(worldIndex)) {   // its images aren't ready: carry on quietly
-    worldIndex = i;
+  worldIndex = Math.max(0, Math.min(i, WORLDS.length - 1));
+  keepWorldsLoaded();
+}
+
+function setWorld(i) {               // switch straight away, no fade
+  worldIndex = Math.max(0, Math.min(i, WORLDS.length - 1));
+  fadeFrom = null;
+  keepWorldsLoaded();
+  shown = worldReady(worldIndex) ? worldIndex : worldReady(0) ? 0 : BUILT_IN;
+}
+
+function fadeTo(i) {
+  const opening = shown === BUILT_IN && i === 0;   // the first world's pictures arriving
+  if (opening && performance.now() < 1500) {       // straight after the game opens: no need to fade
+    shown = 0;
     return;
   }
-  fadeFrom = worldIndex;
-  worldIndex = i;
+  fadeFrom = shown;
+  shown = i;
   fadeT = 0;
+  if (opening || state === 'menu' || state === 'ready') return;
   worldNameEl.textContent = WORLDS[i].name;
   worldNameEl.hidden = false;
   pop(worldNameEl);
@@ -2226,25 +2746,36 @@ function changeWorld(i) {
   worldNameTimer = setTimeout(() => { worldNameEl.hidden = true; }, 2700);
 }
 let worldNameTimer = 0;
+keepWorldsLoaded();                  // start on the first two worlds straight away
 
-function setWorld(i) {               // switch straight away, no fade
-  worldIndex = i;
-  fadeFrom = -1;
+// every frame: load what's needed, carry on any fade, and bring in the
+// world you've reached once its pictures are ready
+function updateWorlds(dt) {
+  keepWorldsLoaded();
+  const frozen = state === 'paused' || state === 'countdown';
+  if (fadeFrom !== null && !frozen) {
+    fadeT += dt;
+    if (fadeT >= FADE_TIME) fadeFrom = null;      // fade finished
+  }
+  if (fadeFrom === null && shown !== worldIndex && worldReady(worldIndex)) {
+    if (frozen) shown = worldIndex;                // the world is standing still: just swap it
+    else fadeTo(worldIndex);
+  }
 }
 
-// Pillar shape for collisions (in game pixels). Halfway through a fade
-// the hitbox switches to the new world's pillars.
+// Pillar shape for collisions (in game pixels), always matching what's on
+// screen. Halfway through a fade the hitbox switches to the new world's pillars.
 function pillarShape() {
-  const i = shownWorld((fadeFrom >= 0 && fadeT < FADE_TIME / 2) ? fadeFrom : worldIndex);
+  const i = (fadeFrom !== null && fadeT < FADE_TIME / 2) ? fadeFrom : shown;
   const w = WORLDS[i];
-  if (!w.folder) return { capW: CAP_W, capFrom: 0, capTo: CAP_H, shaftW: PILLAR_W };
-  return { capW: CAP_WIDTH_ART / ART, capFrom: w.cap[0] / ART, capTo: w.cap[1] / ART, shaftW: w.shaft / ART };
+  if (!w || !worldReady(i)) return { capW: CAP_W, capFrom: 0, capTo: CAP_H, shaftW: PILLAR_W };
+  return { capW: w.capW / ART, capFrom: w.cap[0] / ART, capTo: w.cap[1] / ART, shaftW: w.shaft / ART };
 }
 
 // --- drawing an image world straight onto the screen canvas ---
 function drawImageWorld(w, sx) {
   const k = SCALE / ART;                       // screen pixels per image pixel
-  const cw = canvas.width, ch = canvas.height;
+  const cw = canvas.width;
   screen.imageSmoothingEnabled = false;
 
   // background: stays still, bottom edge just below the floor line,
@@ -2331,18 +2862,17 @@ function drawContrastOutlines(sx) {
   screen.restore();
   screen.save();
   for (const p of pillars) {
-    if (!p.coin) continue;
+    if (!p.coin && !p.mythic) continue;
     const cx = (p.wx - sx + PILLAR_W / 2) * s, cy = (p.gapY + 0.5) * s;
-    stroke(() => { screen.beginPath(); screen.arc(cx, cy, 7 * s, 0, Math.PI * 2); screen.stroke(); });
+    stroke(() => { screen.beginPath(); screen.arc(cx, cy, (p.mythic ? 12 : 7) * s, 0, Math.PI * 2); screen.stroke(); });
   }
   screen.restore();
 }
 
 function drawWorld(i, t, sx, alpha) {
   screen.globalAlpha = alpha;
-  const w = WORLDS[shownWorld(i)];
-  if (w.folder) drawImageWorld(w, sx);
-  else drawSunsetWorld(t, sx);
+  if (worldReady(i)) drawImageWorld(WORLDS[i], sx);
+  else drawSunsetWorld(t, sx);                 // the game's own sunset (or a world that's gone missing)
   screen.globalAlpha = 1;
 }
 
@@ -2399,6 +2929,7 @@ function buildScene() {
 // ---------- Each frame: update, then draw ----------
 function update(dtMs) {
   const dt = dtMs / 1000;
+  updateWorlds(dt);
   // paused or counting down: the world stays frozen
   if (state === 'countdown') { updateCountdown(dt); return; }
   if (state === 'paused') return;
@@ -2424,35 +2955,37 @@ function update(dtMs) {
   }
   flash = Math.max(0, flash - dt * 3);
   for (const s of sparkles) s.age += dt;
-  sparkles = sparkles.filter(s => s.age < 0.4);
-  if (fadeFrom >= 0) {
-    fadeT += dt;
-    if (fadeT >= FADE_TIME) fadeFrom = -1;     // fade finished
-  }
+  sparkles = sparkles.filter(s => s.age < (s.life || 0.4));
+  for (const b of mythicBursts) b.age += dt;
+  mythicBursts = mythicBursts.filter(b => b.age < 0.7);
 }
 
 function render(t) {
   const sx = Math.round(scrollX);
 
   // 1. the world (during a change, the new world fades in over the old one)
-  if (fadeFrom >= 0) {
+  if (fadeFrom !== null) {
     drawWorld(fadeFrom, t, sx, 1);
-    drawWorld(worldIndex, t, sx, Math.min(1, fadeT / FADE_TIME));
+    drawWorld(shown, t, sx, Math.min(1, fadeT / FADE_TIME));
   } else {
-    drawWorld(worldIndex, t, sx, 1);
+    drawWorld(shown, t, sx, 1);
   }
 
   if (highContrast) drawContrastOutlines(sx);
+  drawMythicGlow(sx, t);
 
   // 2. coins and sparkles, on their own pixel layer so they show in every world
   fxCtx.clearRect(0, 0, W, H);
-  for (const p of pillars) if (p.coin) drawCoin(fxCtx, p.wx - sx + PILLAR_W / 2, p.gapY, t);
+  for (const p of pillars) {
+    if (p.coin) drawCoin(fxCtx, p.wx - sx + PILLAR_W / 2, p.gapY, t);
+    if (p.mythic) drawMythicCoin(fxCtx, p.wx - sx + PILLAR_W / 2, p.gapY, t);
+  }
   drawSparkles(fxCtx, sx);
   screen.imageSmoothingEnabled = false;
   screen.drawImage(fx, 0, 0, W * SCALE, H * SCALE);
 
   // 3. the character, smooth and full resolution
-  if (state !== 'menu' && TIERS[CHARACTERS[selected].tier].trail) drawTrail(t, state === 'ready' ? Math.sin(t / 320) * 3 : 0);
+  if (state !== 'menu' && trailOf(CHARACTERS[selected])) drawTrail(t, state === 'ready' ? Math.sin(t / 320) * 3 : 0);
   if (state !== 'menu') drawPlayer(t);
   drawHitboxes(t);                    // admin hitbox view (off unless switched on)
 
@@ -2526,6 +3059,14 @@ const menuBest   = document.getElementById('menuBest');
 const menuCoins  = document.getElementById('menuCoins');
 const coinsEl    = document.getElementById('coins');
 const coinPlusEl = document.getElementById('coinPlus');
+const mythicHudEl   = document.getElementById('mythicHud');
+const mythicCountEl = document.getElementById('mythicCount');
+const mythicMsgEl   = document.getElementById('mythicMsg');
+const menuMythicWrap = document.getElementById('menuMythicWrap');
+const menuMythicEl  = document.getElementById('menuMythic');
+const overMythicEl  = document.getElementById('overMythic');
+const overMythicText = document.getElementById('overMythicText');
+const overMythicTotal = document.getElementById('overMythicTotal');
 const coinCountEl   = document.getElementById('coinCount');
 const overCoins     = document.getElementById('overCoins');
 const overCoinTotal = document.getElementById('overCoinTotal');
@@ -2538,6 +3079,7 @@ const countdownEl = document.getElementById('countdown');
 const countNum    = document.getElementById('countNum');
 const worldNameEl = document.getElementById('worldName');
 document.querySelectorAll('.coin-icon').forEach(el => { el.innerHTML = COIN_SVG; });
+document.querySelectorAll('.mythic-icon').forEach(el => { el.innerHTML = MYTHIC_SVG; });
 
 const playBtn    = document.getElementById('play');
 const stageEl    = document.getElementById('stage');
@@ -2571,7 +3113,7 @@ function showAdminStatus() {
 function setAdmin(on) {
   admin = on;
   try {
-    if (on) localStorage.setItem('sunsetFlight.admin', '1');
+    if (on) localStorage.setItem('sunsetFlight.admin', ADMIN_KEY);
     else localStorage.removeItem('sunsetFlight.admin');
   } catch (e) {}
   if (!on) setHitboxes(false);        // hitbox view is admin only
@@ -2615,12 +3157,14 @@ adminOffBtn.addEventListener('click', () => {
 function showMenuBest() {
   menuBest.textContent = 'Best: ' + best;
   menuCoins.textContent = coins;
+  menuMythicEl.textContent = mythic;
+  menuMythicWrap.hidden = mythicEarned === 0;          // shows once you've found your first mythic coin
   menuStats.hidden = best === 0 && coins === 0 && !admin;
   adminBadge.hidden = !admin;
   updatePlayButton();                 // coin total may have changed
 }
 
-// ---------- Character grid with Classic / Gold / Diamond / Rainbow tabs ----------
+// ---------- Character grid with Classic / Gold / Diamond / Rainbow / Secret tabs ----------
 let tab = 'classic';
 let tiles = [];
 const tabOf = i => CHARACTERS[i].tier;
@@ -2639,18 +3183,26 @@ function checkSprite(c) {
   img.src = spritePath(c);
 }
 
+// what a locked tile's badge and spoken label say
+function lockInfo(c) {
+  if (c.tier !== 'secret') return { badge: `<i class="coin-icon">${COIN_SVG}</i>${c.price}`, label: c.price + ' coins' };
+  if (!secretOpen()) return { badge: `${SECRET_BEST}`, label: `unlock at ${SECRET_BEST.toLocaleString('en-GB')} high score` };
+  return { badge: `<i class="mythic-icon">${MYTHIC_SVG}</i>${c.mythicPrice}`, label: c.mythicPrice + ' mythic coin' };
+}
+
 function renderGrid() {
   grid.innerHTML = inTab(tab).map(i => {
     const c = CHARACTERS[i];
     checkSprite(c);
-    const locked = !isUnlocked(i);
-    return `<button class="tile tier-${c.tier}${locked ? ' locked' : ''}" role="option" data-i="${i}"` +
-      ` aria-label="${c.name}${c.coinTimes > 1 ? ', ' + c.coinTimes + ' times coins' : ''}${locked ? ', locked, ' + c.price + ' coins' : ''}" aria-selected="${i === selected}">` +
+    const locked = !isUnlocked(i), hidden = isHidden(i);
+    const name = hidden ? 'Secret character' : c.name;   // a secret wolf's name stays hidden until it's yours
+    return `<button class="tile tier-${c.tier}${locked ? ' locked' : ''}${hidden ? ' secret-hidden' : ''}" role="option" data-i="${i}"` +
+      ` aria-label="${name}${c.coinTimes > 1 ? ', ' + c.coinTimes + ' times coins' : ''}${locked ? ', locked, ' + lockInfo(c).label : ''}" aria-selected="${i === selected}">` +
       (c.broken
-        ? `<span class="tile-name">${c.name}</span>`
+        ? `<span class="tile-name">${hidden ? '???' : c.name}</span>`
         : `<div class="sprite" style="background-image:url('${spritePath(c)}')"></div>`) +
       (c.coinTimes > 1 ? `<span class="times" aria-hidden="true">x${c.coinTimes}</span>` : '') +
-      (locked ? `<span class="price"><i class="coin-icon">${COIN_SVG}</i>${c.price}</span>` : '') +
+      (locked ? `<span class="price${c.tier === 'secret' ? ' price-secret' : ''}">${lockInfo(c).badge}</span>` : '') +
       `</button>`;
   }).join('');
   tiles = [...grid.querySelectorAll('.tile')];
@@ -2662,10 +3214,17 @@ function renderGrid() {
   }
 }
 
-// Switching tab jumps to the same animal in the other set (Fox -> Gold Fox -> Diamond Fox ...)
+// Switching tab jumps to the same animal in the other set (Fox -> Gold Fox -> Diamond Fox ...).
+// The Secret tab goes back to the wolf you last looked at.
+let lastAnimal = 0, lastSecret = -1;
 function showTab(t) {
+  if (t === 'secret') {
+    const wolves = inTab('secret');
+    select(wolves.includes(lastSecret) ? lastSecret : wolves[0]);
+    return;
+  }
   const n = CLASSIC.length, k = TIER_ORDER.indexOf(t);
-  if (k >= 0) select(k * n + selected % n);
+  if (k >= 0) select(k * n + lastAnimal);
 }
 
 // arrows move through the characters in the tab you're on
@@ -2677,10 +3236,12 @@ function step(dir) {
 
 // the name under the picture, with a badge for Highland Cows that earn extra coins
 function showName(c, extra) {
-  nameEl.textContent = c.name + (extra || '');
+  const hidden = isHidden(CHARACTERS.indexOf(c));
+  nameEl.textContent = (hidden ? '???' : c.name) + (extra || '');
   perkEl.hidden = !(c.coinTimes > 1);
   perkEl.textContent = c.coinTimes + 'x coins';
-  preview.setAttribute('aria-label', c.name + (c.coinTimes > 1 ? ', collects ' + c.coinTimes + ' times the coins' : ''));
+  preview.setAttribute('aria-label', hidden ? 'Secret character, shown only as an outline'
+    : c.name + (c.coinTimes > 1 ? ', collects ' + c.coinTimes + ' times the coins' : ''));
 }
 
 function select(i) {
@@ -2693,7 +3254,9 @@ function select(i) {
     tiles.forEach(t => t.setAttribute('aria-selected', String(Number(t.dataset.i) === selected)));
   }
   const c = CHARACTERS[selected];
+  if (c.tier === 'secret') lastSecret = selected; else lastAnimal = selected % CLASSIC.length;
   preview.style.backgroundImage = `url('${spritePath(c)}')`;
+  stageEl.classList.toggle('secret-hidden', isHidden(selected));
   showName(c);
   updatePlayButton();
   if (isUnlocked(selected)) {         // only remember characters you can actually play
@@ -2707,11 +3270,27 @@ function updatePlayButton() {
   const locked = !isUnlocked(selected);
   stageEl.classList.toggle('locked', locked);
   lockIcon.toggleAttribute('hidden', !locked);
+  stageEl.classList.toggle('secret-hidden', isHidden(selected));
   playBtn.classList.toggle('unlock', locked);
   if (!locked) {
     playBtn.textContent = 'Play';
     playBtn.disabled = false;
     lockNote.hidden = true;
+    return;
+  }
+  lockNote.hidden = false;
+  if (c.tier === 'secret') {          // secret wolves: a 1,000 best score, then a mythic coin each
+    if (!secretOpen()) {
+      playBtn.textContent = 'Locked';
+      playBtn.disabled = true;
+      lockNote.textContent = `Unlock at ${SECRET_BEST.toLocaleString('en-GB')} high score` + (best > 0 ? ` (your best is ${best})` : '');
+      return;
+    }
+    playBtn.innerHTML = `Unlock <i class="mythic-icon">${MYTHIC_SVG}</i>${c.mythicPrice}`;
+    playBtn.disabled = mythic < c.mythicPrice;
+    lockNote.textContent = mythic < c.mythicPrice
+      ? `Find a mythic coin at every ${MYTHIC_EVERY.toLocaleString('en-GB')} points to unlock`
+      : `You have ${mythic} mythic coin${mythic === 1 ? '' : 's'}`;
     return;
   }
   const short = c.price - coins;
@@ -2726,11 +3305,25 @@ function updatePlayButton() {
 // Spend coins on a shiny character
 function buyCharacter(i) {
   const c = CHARACTERS[i];
-  if (isUnlocked(i) || coins < c.price) return;
-  coins -= c.price;
+  if (isUnlocked(i)) return;
+  if (c.tier === 'secret') {          // a secret wolf costs a mythic coin, once the Secret set is open
+    if (!secretOpen() || mythic < c.mythicPrice) return;
+    mythic -= c.mythicPrice;
+  } else {
+    if (coins < c.price) return;
+    coins -= c.price;
+  }
   unlocked.add(c.file);
   saveProgress(true);
-  coinSound();
+  if (c.tier === 'secret') {
+    mythicSound();
+    if (!reduceMotion) {              // the black outline fills with colour
+      stageEl.classList.remove('revealing');
+      void stageEl.offsetWidth;
+      stageEl.classList.add('revealing');
+      setTimeout(() => stageEl.classList.remove('revealing'), 900);
+    }
+  } else coinSound();
   renderGrid();                       // tile loses its lock
   select(i);
   showMenuBest();
@@ -2750,13 +3343,19 @@ function startGame() {
   scoreEl.textContent = '0';
   scoreEl.hidden = false;
   runCoins = 0;
+  runMythic = 0;
+  bestRaised = false;
   pillarCount = 0;
   sparkles = [];
+  mythicBursts = [];
   setWorld(0);                        // every run starts in the first world
   clearTrail();
   worldNameEl.hidden = true;
   coinCountEl.textContent = coins;
   coinsEl.hidden = false;
+  mythicCountEl.textContent = mythic;
+  mythicHudEl.hidden = mythic === 0;   // shown next to your coins once you have a mythic coin
+  mythicMsgEl.hidden = true;
   menu.hidden = true;
   overEl.hidden = true;
   pauseEl.hidden = true;
@@ -2782,6 +3381,8 @@ function showMenu() {
   readyEl.hidden = true;
   scoreEl.hidden = true;
   coinsEl.hidden = true;
+  mythicHudEl.hidden = true;
+  mythicMsgEl.hidden = true;
   showMenuBest();
   const tile = tiles.find(t => Number(t.dataset.i) === selected);
   if (tile) tile.focus();
@@ -2811,6 +3412,212 @@ toMenuBtn.addEventListener('click', leaveGameOver);
 pauseBtn.addEventListener('click', pauseGame);
 resumeBtn.addEventListener('click', () => { unlockAudio(); resumeGame(); });
 document.getElementById('quit').addEventListener('click', quitRun);
+// ---------- What's new ----------
+// For every update, add a new entry at the TOP of this list. Players see a
+// NEW badge on the menu until they've opened What's new on that device.
+// Each change is either a line of text, or a group: { heading, items: [...] }.
+const UPDATES = [
+  {
+    version: 3, date: '20 December 2026', title: 'The road to 1,000',
+    changes: [
+      { heading: 'New worlds', items: [
+        'There are now 34 worlds to fly through. A new one starts every 30 points, all the way to 1,000.',
+        '30 of them are brand new, from Blossom Bend and Cactus Canyon to Neon Heights, Corsair Cove, Witching Hour, Disco Skyline, Dragon Keep, Event Horizon and Prism Falls.',
+        'Your flight now starts at Sunset Ridge, a freshly painted sunset with mossy stone pillars.',
+        'The first worlds come in a new order: Orbital Dusk at 30 points, Polar Lights at 60 and the Sunlit Reef at 90.',
+        "Reach 990 points to arrive at Crown of Dawn, the final world. It's yours for as long as you keep flying.",
+        "Every world has its own pillars and floor, and each pillar's hitbox is fitted to its shape. Crowns, pumpkins, crystal points and other bits sticking off the top don't count as a crash.",
+        "Each world plays the song that suits it best, and the music changes with every new world."
+      ] },
+      { heading: 'New music', items: [
+        '8 new songs for the new worlds, so the music changes as you fly further.',
+        'An Eastern tune with koto and taiko drums for Blossom Bend, Lantern Valley, Bamboo Mist and Paper Skies.',
+        'A snake-charmer desert tune for Cactus Canyon, Pharaoh Sands and the Sunset Express.',
+        'A spooky organ with a ticking clock for Witching Hour and Dragon Keep.',
+        'A stomping sea shanty for Corsair Cove and Fjord Harbour, and disco for Starlight Pier and Disco Skyline.',
+        'Fiery rock for Ember Caldera and Thunder Cape, and a music box tune for Sugar Peaks, Toadstool Grove and Toybox Town.',
+        'Crown of Dawn, the final world, has its own grand finale.'
+      ] },
+      { heading: 'Secret characters and mythic coins', items: [
+        'A new Secret set has four mysterious characters. Until you unlock one, all you can see is its black outline.',
+        'The Secret set opens once your best score reaches 1,000.',
+        'A glowing mythic coin waits in the gap at every 1,000 points: 1,000, 2,000, 3,000 and so on. Fly through the gap to collect it.',
+        'Each secret character costs 1 mythic coin. Unlock one to find out who it is!',
+        'Every secret character collects 10 times the coins.',
+        'Every secret character leaves its own trail behind it.',
+        'Your mythic coins are saved to your account and show on the menu next to your coins.'
+      ] },
+      { heading: 'Faster and lighter', items: [
+        'Worlds now load just before you reach them instead of all at the start, so the game opens quicker and uses less data and memory.',
+        "If the next world is slow to arrive, you keep flying in the one you're in, and it fades in as soon as it's ready.",
+        'The world pictures are about 40% smaller to download, and they look exactly the same.',
+        "Worlds you've reached are saved for playing offline."
+      ] },
+      { heading: "What's new", items: [
+        "This screen! Tap the page icon at the top left of the menu to read about every update to Sunset Flight, newest first.",
+        "A yellow NEW badge appears on the icon whenever the game has been updated and you haven't read about it yet. It goes away once you've had a look.",
+        "Tap any version to open or close its notes."
+      ] },
+      { heading: 'Fixes', items: [
+        "Words with fi or fl in them, like 'first', now show properly in the pixel font. The two letters used to join together and look like an A.",
+        'The game now checks for an update every time it opens, so new versions reach you sooner.'
+      ] }
+    ]
+  },
+  {
+    version: 2, date: '19 December 2026', title: 'Accounts, music and shiny animals',
+    changes: [
+      { heading: 'Accounts', items: [
+        'The first time you play, make an account. Pick a username (3 to 15 letters, numbers or _, no spaces) and a password of at least 6 characters.',
+        'Usernames belong to one player each, and capitals don\'t matter, so Spencer and spencer are the same name. Log in however you like to type it.',
+        'Tick Show password to check what you have typed.',
+        "You stay signed in until you sign out, so you won't have to log in every time you play.",
+        "Your best score, your coins and the animals you've bought are saved to your account. Log in on any phone or PC and they're all there.",
+        "Playing without the internet? Your progress is kept safe on your device and saved online the next time you're connected.",
+        'Anything you collected before accounts arrived (coins, best score and Gold animals) was moved into your new account.',
+        'Tap the account button on the menu to see your account or sign out. If some of your progress has not been saved online yet, the game warns you before you sign out.',
+        "Keep your password safe: there's no way to reset it."
+      ] },
+      { heading: 'Leaderboards', items: [
+        'Tap the trophy button on the menu to see the leaderboards.',
+        'Best score: the highest score each player has ever reached.',
+        'Coins: every coin each player has ever collected. Spending coins on animals never drops you down this one.',
+        'See the top 50 players. Your own place is highlighted, and if you are further down, your place is shown at the bottom.',
+        'Players with the same score share a place.',
+        'Your scores go up after every run. The leaderboards need the internet, and tell you if you are offline.',
+        'Your username is shown to everyone on the leaderboards. Fight for number one!'
+      ] },
+      { heading: 'Music', items: [
+        'An original soundtrack of five songs, made just for Sunset Flight.',
+        'The menu has a calm song. Sunset Peaks is bright and bouncy, the Sunlit Reef is floaty with bubbles, Polar Lights is dreamy and twinkly, and Orbital Dusk has a driving space beat.',
+        'When you fly into a new world, the music blends into its song.',
+        'Pausing makes the music quiet and muffled. It comes back up during the 3, 2, 1 countdown.',
+        'A short tune plays when your run ends, and a happier one when you set a new best.',
+        'The music stops when you switch to another app or tab, and carries on when you come back.',
+        'The ding and coin sounds are in the same key as the music, so they always fit.',
+        'Press M on a keyboard to turn the music on or off.'
+      ] },
+      { heading: 'Settings', items: [
+        'Tap the cog at the top right of the menu or the pause screen.',
+        'Music and sound effects each have an on/off switch and a volume slider. When you move the sound effects slider, you hear a ding at the new volume.',
+        'Font: Pixel (the original), Clear (designed to be easy to read), or Dyslexia friendly (OpenDyslexic). Each button shows its own font so you can compare them.',
+        'Bigger text makes all the smaller writing larger. On phones the menu rearranges itself so everything still fits.',
+        'Colour blind modes for red-weak, green-weak and blue-weak colour vision. They change the colours of the worlds, pillars, coins and animals so the colours that are hard to tell apart look different.',
+        'High contrast: a darker background, with bright outlines around the pillars and coins. The outlines show exactly where you would crash.',
+        'Less motion and no flashing: no white flash when you crash, the coins stop spinning, and the menu stays still.',
+        'Your settings are saved on each device.'
+      ] },
+      { heading: 'Diamond and Rainbow animals', items: [
+        '26 new animals: a Diamond and a Rainbow version of all 13. That makes 52 animals altogether.',
+        'Pick a set with the four tabs above the animals: Classic, Gold, Diamond and Rainbow. Each tab shows how many of that set you own, like 3/13.',
+        'Switching tabs keeps the same animal, so the Fox becomes the Gold Fox, the Diamond Fox, then the Rainbow Fox.',
+        'Prices: Gold animals cost 40 coins, Diamond 200 and Rainbow 700. Highland Cows cost 80, 280 and 800.',
+        'Gold, Diamond and Rainbow animals leave a sparkling trail behind them as they fly: shimmering gold, sparkly diamonds, or a rainbow. The trail follows every swoop and dive.'
+      ] },
+      { heading: 'Highland Cow bonus', items: [
+        'Highland Cows collect extra coins for every coin they pick up: 2 for the Gold cow, 3 for the Diamond cow and 4 for the Rainbow cow.',
+        'Look for the 2x, 3x or 4x badge on their picture and on their tile.',
+        'When a cow picks up a coin, a +2, +3 or +4 pops up next to your coins.',
+        'The extra coins count towards the Coins leaderboard too.'
+      ] },
+      { heading: 'Also new', items: [
+        'A new app icon: the Highland Cow flying past a rainbow. If you installed the game on an iPhone, remove it and add it to your home screen again to see the new icon.',
+        'The menu fits better on phones, small phones and phones on their side. On smaller screens, the Leaderboard and Account buttons sit either side of Play.',
+        'The game works offline with all the new animals, trails and fonts.'
+      ] }
+    ]
+  },
+  {
+    version: 1, date: '18 December 2026', title: 'The first flight',
+    changes: [
+      { heading: 'How to play', items: [
+        'Tap the screen, click, or press Space, the Up arrow or W to flap.',
+        'Fly through the gaps between the pillars. Touching a pillar or the ground ends your run.',
+        'Score a point (and hear a ding) for every pillar you pass, and try to beat your best score.',
+        'Collect a coin for every two pillars.'
+      ] },
+      { heading: 'Animals', items: [
+        'Choose from 13 animals: Unicorn, Giraffe, Dragon, Macaw, Fox, Panda, Goat, Collie, Pig, Dairy Cow, Horse, Tabby and Highland Cow. Each one flaps its wings as it flies.',
+        'Unlock a Gold version of every animal with your coins: 40 coins each, or 80 for the Gold Highland Cow.'
+      ] },
+      { heading: 'Worlds', items: [
+        'Start at Sunset Peaks, then fly into the Sunlit Reef at 30 points, Polar Lights at 60 and Orbital Dusk at 90. Each world has its own pillars.',
+        'Keep going past 120 and the journey starts again from Sunset Peaks.'
+      ] },
+      { heading: 'Pausing', items: [
+        'Pause any time with the Pause button, P or Esc.',
+        'Close the game while paused and your run is saved. Carry on later, with a 3, 2, 1 countdown to get ready.'
+      ] },
+      { heading: 'Play anywhere', items: [
+        'Install Sunset Flight as an app on your phone or PC, play full screen, and play without the internet.'
+      ] }
+    ]
+  }
+];
+const LATEST_UPDATE = UPDATES[0].version;
+const newsEl = document.getElementById('news');
+const newsBtn = document.getElementById('newsBtn');
+let seenUpdate = Number(readSetting('seenUpdate', '0', v => /^\d{1,4}$/.test(v)));
+
+function showNewsBadge() {
+  const fresh = seenUpdate < LATEST_UPDATE;
+  document.getElementById('newsBadge').hidden = !fresh;
+  newsBtn.classList.toggle('has-new', fresh);
+  newsBtn.setAttribute('aria-label', fresh ? "What's new (new update)" : "What's new");
+}
+function openNews() {
+  const list = document.getElementById('newsList');
+  list.textContent = '';
+  UPDATES.forEach((u, k) => {
+    const box = document.createElement('details');
+    box.className = 'update';
+    box.open = true;                          // every version starts open (tap a heading to close it)
+    const head = document.createElement('summary');
+    head.append('Version ' + u.version + ' ');
+    const date = document.createElement('span');
+    date.className = 'upd-date'; date.textContent = u.date;
+    head.append(date, ' ');
+    if (u.version > seenUpdate) {
+      const tag = document.createElement('span');
+      tag.className = 'upd-new'; tag.textContent = 'NEW';
+      head.append(tag, ' ');
+    }
+    const title = document.createElement('span');
+    title.className = 'upd-title'; title.textContent = u.title;
+    head.append(title);
+    box.append(head);
+    let ul = null;
+    for (const c of u.changes) {
+      if (typeof c === 'string') {                // a single line
+        if (!ul) { ul = document.createElement('ul'); box.append(ul); }
+        const li = document.createElement('li'); li.textContent = c; ul.append(li);
+      } else if (c && Array.isArray(c.items)) {   // a group with a heading
+        const h = document.createElement('h3');
+        h.className = 'upd-h'; h.textContent = c.heading;
+        ul = document.createElement('ul');
+        for (const item of c.items) { const li = document.createElement('li'); li.textContent = item; ul.append(li); }
+        box.append(h, ul);
+        ul = null;
+      }
+    }
+    list.append(box);
+  });
+  seenUpdate = LATEST_UPDATE;                 // seen now: the badge goes until the next update
+  saveSetting('seenUpdate', seenUpdate);
+  showNewsBadge();
+  newsEl.hidden = false;
+  newsEl.scrollTop = 0;
+  document.getElementById('newsTitle').focus();
+}
+function closeNews() {
+  newsEl.hidden = true;
+  if (newsBtn.offsetParent) newsBtn.focus();
+}
+newsBtn.addEventListener('click', openNews);
+document.getElementById('newsDone').addEventListener('click', closeNews);
+newsEl.addEventListener('click', e => { if (e.target === newsEl) closeNews(); });   // tap outside the card
+showNewsBadge();
+
 // ---------- Settings ----------
 const settingsEl = document.getElementById('settings');
 const fontButtons = [...settingsEl.querySelectorAll('[data-font]')];
@@ -2926,6 +3733,10 @@ window.addEventListener('keydown', e => {
   if (!settingsEl.hidden) {
     if (e.key === 'Escape') closeSettings();
     return;                           // keys work the Settings (and typing a code), not the game
+  }
+  if (!newsEl.hidden) {
+    if (e.key === 'Escape') closeNews();
+    return;
   }
   if (admin && state !== 'menu' && (e.key === 'h' || e.key === 'H') && !e.repeat) {
     setHitboxes(!showHitboxes);       // admin: show / hide hitboxes mid-game
@@ -3057,14 +3868,17 @@ function saveProgress(sync = false) {
   localSet('sunsetFlight.best', String(best));
   localSet('sunsetFlight.coins', String(coins));
   localSet('sunsetFlight.earned', String(earned));
+  mythicEarned = Math.max(mythicEarned, mythic);
+  localSet('sunsetFlight.mythic', String(mythic));
+  localSet('sunsetFlight.mythicEarned', String(mythicEarned));
   localSet('sunsetFlight.unlocked', JSON.stringify([...unlocked]));
   localSet('sunsetFlight.dirty', '1');
   if (sync) syncSoon();
 }
 
 function resetLocalProgress() {
-  best = 0; coins = 0; earned = 0; unlocked = new Set();
-  ['best', 'coins', 'earned', 'unlocked', 'dirty', 'carry'].forEach(k => localDel('sunsetFlight.' + k));
+  best = 0; coins = 0; earned = 0; mythic = 0; mythicEarned = 0; unlocked = new Set();
+  ['best', 'coins', 'earned', 'mythic', 'mythicEarned', 'unlocked', 'dirty', 'carry'].forEach(k => localDel('sunsetFlight.' + k));
   refreshProgressUI();
 }
 
@@ -3250,6 +4064,8 @@ function syncNow() {
         best: Math.max(0, Math.floor(finite(remote && remote.best))),
         coins: Math.max(0, Math.floor(finite(remote && remote.coins))),
         earned: Math.max(0, Math.floor(finite(remote && remote.earned))),
+        mythic: Math.max(0, Math.floor(finite(remote && remote.mythic))),
+        mythicEarned: Math.max(0, Math.floor(finite(remote && remote.mythicEarned))),
         unlocked: Array.isArray(remote && remote.unlocked) ? remote.unlocked.filter(x => typeof x === 'string') : []
       };
       const carry = localGet('sunsetFlight.carry') === '1';
@@ -3257,23 +4073,32 @@ function syncNow() {
       if (carry) {                    // add this device's old progress to the account
         coins = r.coins + coins;
         earned = r.earned + earned;
+        mythic = r.mythic + mythic;
+        mythicEarned = r.mythicEarned + mythicEarned;
       } else if (!dirty) {            // nothing new here: the account's numbers win
         coins = r.coins;
         earned = r.earned;
+        mythic = r.mythic;
+        mythicEarned = r.mythicEarned;
       }
-      const before = [best, coins, unlocked.size].join();
+      const before = [best, coins, mythic, unlocked.size].join();
       best = Math.max(best, r.best);
       earned = Math.max(earned, r.earned, coins);
+      mythicEarned = Math.max(mythicEarned, r.mythicEarned, mythic);
       unlocked = new Set([...unlocked, ...r.unlocked]);
       // keep the merged numbers on the device before trying to send them,
       // so a failed send can't make old coins count twice
       saveProgress();
       localDel('sunsetFlight.carry');
-      if ([best, coins, unlocked.size].join() !== before) refreshProgressUI();
+      if ([best, coins, mythic, unlocked.size].join() !== before) refreshProgressUI();
       const seen = changeCount;
       const name = (remote && typeof remote.name === 'string') ? remote.name : account.name;
-      const next = { name, nameLower: name.toLowerCase(), best, coins, earned, unlocked: [...unlocked].filter(f => CHARACTERS.some(c => c.file === f)).slice(0, 39) };
+      const next = { name, nameLower: name.toLowerCase(), best, coins, earned, mythic, mythicEarned,
+        // characters this version knows, plus anything the account already has (a newer version
+        // may have added characters this one doesn't know, and the rules never let them be lost)
+        unlocked: [...unlocked].filter(f => CHARACTERS.some(c => c.file === f) || r.unlocked.includes(f)) };
       const same = remote && next.best === r.best && next.coins === r.coins && next.earned === r.earned &&
+        next.mythic === r.mythic && next.mythicEarned === r.mythicEarned &&
         next.unlocked.length === r.unlocked.length && next.unlocked.every(f => r.unlocked.includes(f));
       if (!same) await cloud.save(uid, next);
       // a coin collected while this was sending isn't online yet: send again
@@ -3479,7 +4304,9 @@ boardRetry.addEventListener('click', () => showBoard(boardField));
 try {
   if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline mode not available:', err));
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => reg.update().catch(() => {}))      // check for a new version every time the game opens
+        .catch(err => console.warn('Offline mode not available:', err));
     });
   }
 } catch (e) {}
