@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sunset Flight</title>
-<meta name="claude:search" content="A flappy-style pixel-art arcade game where a winged animal flaps through gaps between pillars while the world scrolls past, through 34 painted worlds that change every 30 points on the way to 1,000, from a sunset ridge and a coral reef to a neon city, a dragon's castle and a golden crown in the clouds. Players pick from classic, gold, diamond and rainbow versions of thirteen animals, buying the shiny ones with coins collected in flight, plus four secret characters shown only as black outlines until they're unlocked with mythic coins found at every 1,000 points; shiny animals leave a glowing trail and Highland Cows multiply the coins they collect. It has accounts with high score and coin leaderboards, original chiptune music with themed songs for the worlds, a settings screen with volume, dyslexia-friendly and clearer fonts, bigger text, colour blind and high contrast modes, a What's new screen with notes for every update, and it installs as an app that works offline.">
+<meta name="claude:search" content="A flappy-style pixel-art arcade game where a winged animal flaps through gaps between pillars while the world scrolls past, through 34 painted worlds that change every 30 points on the way to 1,000, from a sunset ridge and a coral reef to a neon city, a dragon's castle and a golden crown in the clouds. Players pick from classic, gold, diamond and rainbow versions of thirteen animals, buying the shiny ones with coins collected in flight, plus four secret characters shown only as black outlines until they're unlocked with mythic coins found at every 1,000 points; shiny animals leave a glowing trail and Highland Cows multiply the coins they collect. It has accounts with high score, coin and time played leaderboards, a Holly mode with 3 lives a run, original chiptune music with themed songs for the worlds, a settings screen with volume, dyslexia-friendly and clearer fonts, bigger text, colour blind and high contrast modes, a What's new screen with notes for every update, and it installs as an app that works offline.">
 <!-- installable app: name, icons and colours for phones and PCs -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2e2260">
@@ -101,6 +101,11 @@
   .tab-rainbow { color: #ffb3f0; }
   .tab-secret { color: #d2b4ff; }
   .char-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .board-card .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* the leaderboard's 3 tabs: a third each */
+  /* bigger letters: each tab as wide as its words, flowing onto another row when they don't fit */
+  html.font-dyslexic .board-card .tabs, html.text-big .board-card .tabs { display: flex; flex-wrap: wrap; }
+  html.font-dyslexic .board-card .tab, html.text-big .board-card .tab { flex: 1 1 auto; white-space: nowrap; padding: 4px 10px; }
+  .board-card .tab { white-space: normal; text-overflow: clip; overflow-wrap: break-word; }   /* big text wraps instead of being cut */
   html.font-dyslexic .char-tabs, html.text-big .char-tabs { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
   .tab small { color: var(--cream); }
   /* phones: five tabs in one row */
@@ -311,7 +316,10 @@
   .board-list .rank { font-weight: 700; color: var(--peach); }
   .board-list .r1 { color: #ffd23f; } .board-list .r2 { color: #dcdcf0; } .board-list .r3 { color: #f0a35e; }
   .board-list .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .board-list .val { font-weight: 700; color: var(--sun); }
+  .board-list .val { font-weight: 700; color: var(--sun); display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .holly-mark { display: inline-flex; flex: none; }
+  .holly-mark svg { width: calc(18px * var(--ts, 1)); height: auto; }
+  .board-key { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -6px 0 12px; font-size: calc(15px * var(--ts, 1)); opacity: .9; }
   .board-status { min-height: 1.3em; margin: 0 0 10px; font-size: calc(16px * var(--ts, 1)); }
   .retry { margin: 0 0 12px; }
 </style>
@@ -359,11 +367,13 @@
     <div class="tabs" role="tablist" aria-label="Leaderboards">
       <button type="button" id="boardBest" class="tab" role="tab" aria-selected="true">High score</button>
       <button type="button" id="boardCoins" class="tab" role="tab" aria-selected="false">Coins</button>
+      <button type="button" id="boardTime" class="tab" role="tab" aria-selected="false">Time played</button>
     </div>
     <p id="boardSub" class="board-sub">Best score in one run</p>
     <p id="boardStatus" class="board-status" role="status"></p>
     <button id="boardRetry" class="quit retry" type="button" hidden>Try again</button>
     <ol id="boardList" class="board-list" aria-label="Leaderboard"></ol>
+    <p id="boardKey" class="board-key" hidden><span class="holly-mark" aria-hidden="true"></span>= scored in Holly mode (3 lives)</p>
     <p id="practiceBoard" class="practice-note" hidden>Practice mode: only players on this device are shown.</p>
     <button id="boardClose" class="play" type="button" style="margin-top:14px">Close</button>
   </div>
@@ -434,7 +444,7 @@
 
     <h2 class="set-h">Game</h2>
     <div class="set-row"><span id="lblHolly">Holly mode</span><button id="swHolly" class="switch" role="switch" aria-checked="false" aria-labelledby="lblHolly" aria-describedby="hollyNote hollyLater">Off</button></div>
-    <p id="hollyNote" class="set-note">3 lives every run. Crash and you carry on from where you were, and nothing can hurt you for 5 seconds.</p>
+    <p id="hollyNote" class="set-note">3 lives every run. Crash and you carry on from where you were, and nothing can hurt you for 5 seconds. Scores set this way show a heart on the leaderboard.</p>
     <p id="hollyLater" class="set-note set-later" hidden>Changing this starts from your next run.</p>
 
     <h2 class="set-h">Sound</h2>
@@ -860,6 +870,30 @@ function storedCount(key) {
   } catch (e) { return 0; }
 }
 best = storedCount('sunsetFlight.best');
+// your best score was set in Holly mode (it shows a heart on the leaderboard)
+let bestHolly = false;
+try { bestHolly = best > 0 && localStorage.getItem('sunsetFlight.bestHolly') === '1'; } catch (e) {}
+// time spent flying, in whole seconds (for the Time played leaderboard)
+const PLAYED_MAX = 100000000;        // about 3 years: anything bigger is junk
+let played = Math.min(PLAYED_MAX, storedCount('sunsetFlight.played'));
+let playedPart = 0, playedSaved = played;   // part of a second not counted yet; last value kept on the device
+function savePlayed() { playedSaved = played; try { localStorage.setItem('sunsetFlight.played', String(played)); } catch (e) {} }
+// 1h 05m / 12m 30s / 45s, and the same in words for screen readers
+function formatPlayed(secs) {
+  const s = Math.max(0, Math.floor(secs)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+  if (m) return m + 'm ' + String(sec).padStart(2, '0') + 's';
+  return sec + 's';
+}
+function playedWords(secs) {
+  const s = Math.max(0, Math.floor(secs)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  const say = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const parts = [];
+  if (h) parts.push(say(h, 'hour'));
+  if (m) parts.push(say(m, 'minute'));
+  if (!h && (sec || !m)) parts.push(say(sec, 'second'));
+  return parts.join(' ');
+}
 
 // ---------- Coins ----------
 // Every 2nd pillar has a coin in its gap. Passing that pillar collects it.
@@ -894,6 +928,13 @@ const HEART_SVG = (full) => '<svg viewBox="0 0 7 6" shape-rendering="crispEdges"
   `<path fill="${full ? '#ff4d6d' : 'rgba(27, 20, 48, .55)'}" stroke="${full ? 'none' : '#ffc2cc'}" stroke-width="${full ? 0 : 0.35}" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/>` +
   (full ? '<path fill="#ffc2cc" d="M1 1h1v1H1z"/>' : '') + '</svg>';
 let bestRaised = false;      // a mythic coin already counted this run's score as your best
+// This run's score counts towards your best. A best set in Holly mode is marked;
+// matching it without Holly mode takes the mark away.
+function raiseBest() {
+  if (score > best) { best = score; bestHolly = runLives > 1; return true; }
+  if (score === best && runLives <= 1) bestHolly = false;
+  return false;
+}
 const MYTHIC_SVG = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">' +
   '<path fill="#2a0e5c" d="M3 0h4v1h1v1h1v1h1v4H9v1H8v1H7v1H3V9H2V8H1V7H0V3h1V2h1V1h1z"/>' +
   '<path fill="#8b3ff0" d="M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1z"/>' +
@@ -1574,7 +1615,7 @@ function collectMythic(p) {
   mythic++;
   mythicEarned++;
   runMythic++;
-  if (score > best) { best = score; bestRaised = true; }   // reaching 1,000 opens the Secret set straight away
+  if (raiseBest()) bestRaised = true;   // reaching 1,000 opens the Secret set straight away
   saveProgress(true);                 // too special to wait for the end of the run
   mythicCountEl.textContent = mythic;
   mythicHudEl.hidden = false;
@@ -2498,6 +2539,7 @@ function getRunData() {
   };
 }
 function saveRun() {
+  savePlayed();
   try { localStorage.setItem('sunsetFlight.pausedRun', JSON.stringify(getRunData())); } catch (e) {}
 }
 function clearSavedRun() {
@@ -2549,7 +2591,7 @@ function updateCountdown(dt) {
 
 // Leaving a paused run ends it: your best score still counts
 function quitRun() {
-  if (score > best) best = score;
+  raiseBest();
   saveProgress(true);
   clearSavedRun();
   showMenu();
@@ -2667,7 +2709,7 @@ function showGameOver() {
   overSprite.style.backgroundImage = `url('${spritePath(CHARACTERS[selected])}')`;
   overText.textContent = deathCause === 'ground' ? 'You hit the ground' : 'You hit a pillar';
   const isNewBest = score > best || bestRaised;      // a mythic coin may have counted it already
-  if (score > best) best = score;
+  raiseBest();
   saveProgress(true);                 // best score and coins go to your account
   overScore.textContent = score;
   overBest.textContent = best;
@@ -3064,6 +3106,13 @@ function update(dtMs) {
   if (state === 'menu' || state === 'flying') updatePillars();
 
   if (state === 'flying') {
+    playedPart += dt;
+    if (playedPart >= 1) {
+      const whole = Math.floor(playedPart);
+      playedPart -= whole;
+      played = Math.min(PLAYED_MAX, played + whole);
+      if (played - playedSaved >= 10) savePlayed();   // kept on the device every 10 seconds
+    }
     updatePlayer(dt);
     if (safeLeft > 0) {               // Holly mode, just after losing a life: nothing can hurt you
       safeLeft = Math.max(0, safeLeft - dt);
@@ -3557,13 +3606,16 @@ document.getElementById('quit').addEventListener('click', quitRun);
 // Each change is either a line of text, or a group: { heading, items: [...] }.
 const UPDATES = [
   {
-    version: 4, date: '21 December 2026', title: 'Holly mode',
+    version: 4, date: '22 December 2026', title: 'Holly mode and time played',
     changes: [
       'New Holly mode, in Settings under Game. Turn it on and every run gets 3 lives.',
       'Crash and you only lose a life. You carry on from where you were, with your score, coins and world all kept.',
       'Tap to carry on, and nothing can hurt you for the next 5 seconds. Your character flashes to show it, and flashes faster just before the time runs out.',
       'Your hearts show in the top left, under the Pause button. Lose all 3 and the run ends as normal.',
-      'If you switch Holly mode on or off in the middle of a run, it starts from your next run.'
+      'If you switch Holly mode on or off in the middle of a run, it starts from your next run.',
+      'On the high score leaderboard, a heart next to a score means it was set in Holly mode, so everyone can see which scores had the extra lives.',
+      'New Time played leaderboard, next to High score and Coins: see how long everyone has spent flying. It counts time in the air, not time on the menus or paused.',
+      'The leaderboard tabs no longer get cut short on small screens.'
     ]
   },
   {
@@ -4004,6 +4056,8 @@ const boardEl    = document.getElementById('board');
 const boardList  = document.getElementById('boardList');
 const boardStatus = document.getElementById('boardStatus');
 const boardRetry = document.getElementById('boardRetry');
+const boardKey   = document.getElementById('boardKey');
+boardKey.querySelector('.holly-mark').innerHTML = HEART_SVG(true);
 const accountNameEl = document.getElementById('accountName');
 
 // small storage helpers (storage can be unavailable: then they do nothing)
@@ -4019,6 +4073,8 @@ function saveProgress(sync = false) {
   changeCount++;
   earned = Math.max(earned, coins);
   localSet('sunsetFlight.best', String(best));
+  localSet('sunsetFlight.bestHolly', bestHolly ? '1' : '0');
+  savePlayed();
   localSet('sunsetFlight.coins', String(coins));
   localSet('sunsetFlight.earned', String(earned));
   mythicEarned = Math.max(mythicEarned, mythic);
@@ -4030,8 +4086,8 @@ function saveProgress(sync = false) {
 }
 
 function resetLocalProgress() {
-  best = 0; coins = 0; earned = 0; mythic = 0; mythicEarned = 0; unlocked = new Set();
-  ['best', 'coins', 'earned', 'mythic', 'mythicEarned', 'unlocked', 'dirty', 'carry'].forEach(k => localDel('sunsetFlight.' + k));
+  best = 0; bestHolly = false; played = 0; playedPart = 0; playedSaved = 0; coins = 0; earned = 0; mythic = 0; mythicEarned = 0; unlocked = new Set();
+  ['best', 'bestHolly', 'played', 'coins', 'earned', 'mythic', 'mythicEarned', 'unlocked', 'dirty', 'carry'].forEach(k => localDel('sunsetFlight.' + k));
   refreshProgressUI();
 }
 
@@ -4199,6 +4255,7 @@ function updateAccountUI() {
 // Rules: best score and coins collected only ever go up. If this device has
 // changes that aren't online yet, its coins win; otherwise the account's do.
 let syncing = null, syncAgain = false, syncTimer = 0;
+let oldRules = false;                // the database rules are from before version 4 (found out when a save is refused)
 
 function syncSoon() {
   clearTimeout(syncTimer);
@@ -4219,6 +4276,7 @@ function syncNow() {
         earned: Math.max(0, Math.floor(finite(remote && remote.earned))),
         mythic: Math.max(0, Math.floor(finite(remote && remote.mythic))),
         mythicEarned: Math.max(0, Math.floor(finite(remote && remote.mythicEarned))),
+        played: Math.min(PLAYED_MAX, Math.max(0, Math.floor(finite(remote && remote.played)))),
         unlocked: Array.isArray(remote && remote.unlocked) ? remote.unlocked.filter(x => typeof x === 'string') : []
       };
       const carry = localGet('sunsetFlight.carry') === '1';
@@ -4228,6 +4286,7 @@ function syncNow() {
         earned = r.earned + earned;
         mythic = r.mythic + mythic;
         mythicEarned = r.mythicEarned + mythicEarned;
+        played = Math.min(PLAYED_MAX, r.played + played);
       } else if (!dirty) {            // nothing new here: the account's numbers win
         coins = r.coins;
         earned = r.earned;
@@ -4235,7 +4294,11 @@ function syncNow() {
         mythicEarned = r.mythicEarned;
       }
       const before = [best, coins, mythic, unlocked.size].join();
+      // the higher best keeps its Holly mode mark; the same best on both keeps it only if both have it
+      const remoteHolly = !!remote && remote.bestHolly === true;
+      if (r.best > best) bestHolly = remoteHolly; else if (r.best === best) bestHolly = bestHolly && remoteHolly;
       best = Math.max(best, r.best);
+      played = Math.max(played, r.played);   // time played only goes up: the bigger one is newest
       earned = Math.max(earned, r.earned, coins);
       mythicEarned = Math.max(mythicEarned, r.mythicEarned, mythic);
       unlocked = new Set([...unlocked, ...r.unlocked]);
@@ -4250,10 +4313,25 @@ function syncNow() {
         // characters this version knows, plus anything the account already has (a newer version
         // may have added characters this one doesn't know, and the rules never let them be lost)
         unlocked: [...unlocked].filter(f => CHARACTERS.some(c => c.file === f) || r.unlocked.includes(f)) };
+      if (bestHolly) next.bestHolly = true;   // left out when not needed
+      next.played = played;
+      if (oldRules) { delete next.bestHolly; delete next.played; }
       const same = remote && next.best === r.best && next.coins === r.coins && next.earned === r.earned &&
         next.mythic === r.mythic && next.mythicEarned === r.mythicEarned &&
+        (oldRules || (remoteHolly === bestHolly && r.played === played)) &&
         next.unlocked.length === r.unlocked.length && next.unlocked.every(f => r.unlocked.includes(f));
-      if (!same) await cloud.save(uid, next);
+      if (!same) {
+        try { await cloud.save(uid, next); }
+        catch (err) {
+          // database rules from before version 4 don't know the Holly mode heart or time played:
+          // still save everything else, and stop sending them until the game is opened again
+          if (!(err && err.code === 'denied') || oldRules) throw err;
+          delete next.bestHolly; delete next.played;
+          await cloud.save(uid, next);
+          oldRules = true;
+          console.warn('Sunset Flight: the database rules need updating for the Holly mode heart and time played');
+        }
+      }
       // a coin collected while this was sending isn't online yet: send again
       if (changeCount === seen) localDel('sunsetFlight.dirty'); else syncAgain = true;
       return true;
@@ -4390,7 +4468,7 @@ function openBoard() {
 }
 function closeBoard() { if (!boardEl.hidden) { boardEl.hidden = true; document.getElementById('boardBtn').focus({ preventScroll: true }); } }
 
-function boardRow(rank, name, value, isMe) {
+function boardRow(rank, name, value, isMe, holly = false, time = false) {
   const li = document.createElement('li');
   if (isMe) li.className = 'me';
   const r = document.createElement('span');
@@ -4401,7 +4479,25 @@ function boardRow(rank, name, value, isMe) {
   who.textContent = name + (isMe ? ' (you)' : '');    // names are shown as plain text, never as code
   const val = document.createElement('span');
   val.className = 'val';
-  val.textContent = value;
+  if (time) {                         // time played: short on screen, in words for screen readers
+    const shown = document.createElement('span');
+    shown.setAttribute('aria-hidden', 'true');
+    shown.textContent = formatPlayed(value);
+    const words = document.createElement('span');
+    words.className = 'sr-only';
+    words.textContent = playedWords(value);
+    val.append(shown, words);
+    val.classList.add('time');
+  } else val.textContent = value;
+  if (holly) {                        // scored in Holly mode
+    const h = document.createElement('span');
+    h.className = 'holly-mark';
+    h.setAttribute('role', 'img');
+    h.setAttribute('aria-label', 'Holly mode');
+    h.title = 'Scored in Holly mode';
+    h.innerHTML = HEART_SVG(true);
+    val.prepend(h);
+  }
   li.append(r, who, val);
   return li;
 }
@@ -4411,31 +4507,39 @@ async function showBoard(field) {
   const token = ++boardToken;
   document.getElementById('boardBest').setAttribute('aria-selected', String(field === 'best'));
   document.getElementById('boardCoins').setAttribute('aria-selected', String(field === 'earned'));
-  document.getElementById('boardSub').textContent = field === 'best' ? 'Best score in one run' : 'Coins collected in total';
+  document.getElementById('boardTime').setAttribute('aria-selected', String(field === 'played'));
+  document.getElementById('boardSub').textContent = field === 'best' ? 'Best score in one run'
+    : field === 'earned' ? 'Coins collected in total' : 'Time spent flying in total';
   boardList.replaceChildren();
   boardRetry.hidden = true;
+  boardKey.hidden = true;
   boardStatus.textContent = 'Loading\u2026';
   updateAccountUI();
   try {
     await syncNow();                  // make sure your newest score is on it
     const rows = await cloud.top(field, BOARD_SIZE);
     if (token !== boardToken) return; // switched tab meanwhile
-    let rank = 0, prev = null;
+    let rank = 0, prev = null, anyHolly = false;
     rows.forEach((row, i) => {
       const v = Math.max(0, Math.floor(finite(row[field])));
       if (v !== prev) { rank = i + 1; prev = v; }          // equal scores share a place
-      boardList.append(boardRow(rank, String(row.name || '???'), v, account && row.uid === account.uid));
+      const holly = field === 'best' && row.bestHolly === true && v > 0;
+      if (holly) anyHolly = true;
+      boardList.append(boardRow(rank, String(row.name || '???'), v, account && row.uid === account.uid, holly, field === 'played'));
     });
-    const mine = field === 'best' ? best : earned;
+    const mine = field === 'best' ? best : field === 'earned' ? earned : played;
     if (account && !rows.some(row => row.uid === account.uid)) {
       const myRank = await cloud.rankOf(field, mine);
       if (token !== boardToken) return;
       const gap = document.createElement('li');
       gap.className = 'gap';
       gap.textContent = '\u2022 \u2022 \u2022';
-      boardList.append(gap, boardRow(myRank, account.name, mine, true));
+      const holly = field === 'best' && bestHolly && mine > 0;
+      if (holly) anyHolly = true;
+      boardList.append(gap, boardRow(myRank, account.name, mine, true, holly, field === 'played'));
     }
     boardStatus.textContent = rows.length ? '' : 'No scores yet. Be the first!';
+    boardKey.hidden = !anyHolly;
   } catch (err) {
     if (token !== boardToken) return;
     boardStatus.textContent = err && err.code === 'offline'
@@ -4449,6 +4553,7 @@ document.getElementById('boardBtn').addEventListener('click', openBoard);
 document.getElementById('boardClose').addEventListener('click', closeBoard);
 document.getElementById('boardBest').addEventListener('click', () => showBoard('best'));
 document.getElementById('boardCoins').addEventListener('click', () => showBoard('earned'));
+document.getElementById('boardTime').addEventListener('click', () => showBoard('played'));
 boardRetry.addEventListener('click', () => showBoard(boardField));
 
 // ---------- Installing as an app ----------
@@ -4458,7 +4563,7 @@ try {
   if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js')
-        .then(reg => reg.update().catch(() => {}))      // check for a new version every time the game opens
+        .then(reg => reg && reg.update().catch(() => {}))      // check for a new version every time the game opens
         .catch(err => console.warn('Offline mode not available:', err));
     });
   }

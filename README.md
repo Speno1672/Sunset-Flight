@@ -24,14 +24,14 @@ Once it has been opened, it works without the internet.
 
 ## Accounts and leaderboards (Firebase)
 
-The first time someone opens the game, it asks them to make an account (username and password). They stay signed in on that device until they press **Sign out**. Everyone's best score and coins appear on the two leaderboards.
+The first time someone opens the game, it asks them to make an account (username and password). They stay signed in on that device until they press **Sign out**. Everyone's best score, coins and time played appear on the three leaderboards (High score, Coins and Time played). Time played counts only time spent flying (saved as `played`, in seconds), not time on the menus or paused.
 
 Until online accounts are switched on, the game runs in **practice mode**: accounts and leaderboards only exist on that one device. To make them online and shared by everyone:
 
 1. Go to **console.firebase.google.com**, sign in with a Google account and click **Create a project**. Name it `sunset-flight`. You can turn Google Analytics off.
 2. **Build > Authentication > Get started > Sign-in method > Email/Password**: turn on the first switch (Email/Password) and click **Save**. The game turns each username into a pretend email address behind the scenes, so players never type an email.
 3. **Build > Firestore Database > Create database**: choose a location (for the UK, `europe-west2 (London)`), then **Start in production mode**.
-4. Open the **Rules** tab, replace everything with the contents of `firestore.rules`, and click **Publish**. These rules stop players from changing anyone else's scores, making their own scores go down or losing characters they've unlocked. If you set the rules up before version 3, publish them again from the new `firestore.rules`: the old ones don't allow mythic coins or the 4 secret characters.
+4. Open the **Rules** tab, replace everything with the contents of `firestore.rules`, and click **Publish**. These rules stop players from changing anyone else's scores, making their own scores go down or losing characters they've unlocked. If you set the rules up before version 4, publish them again from the new `firestore.rules`: rules from before version 3 don't allow mythic coins or the 4 secret characters, and rules from before version 4 don't allow the Holly mode mark (`bestHolly`) or time played (`played`). With rules from before version 4 the game still saves everything else.
 5. Click the cog > **Project settings**. Under **Your apps**, click the **</>** (Web) button, give it a nickname, and click **Register app**. Copy the `firebaseConfig` settings it shows.
 6. Paste those settings into `firebase-config.js` where it says `window.FIREBASE_CONFIG = null;`, so it looks like
    `window.FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", ... };`
@@ -72,7 +72,7 @@ The **Secret** set has four wolves (Eclipse, Blood Moon, Stormfang and Void Rege
 
 The cog at the top right of the menu and of the pause screen opens **Settings**. Everything there is remembered on each device.
 
-- **Game:** **Holly mode** gives every run 3 lives (`HOLLY_LIVES`). A crash costs a life and you carry on from where you were; after you tap to carry on, nothing can hurt you for 5 seconds (`SAFE_SECONDS`). Switching it mid-run starts from the next run.
+- **Game:** **Holly mode** gives every run 3 lives (`HOLLY_LIVES`). A crash costs a life and you carry on from where you were; after you tap to carry on, nothing can hurt you for 5 seconds (`SAFE_SECONDS`). Switching it mid-run starts from the next run. A best score set in Holly mode is saved with `bestHolly: true` and shows a heart on the High score leaderboard; matching that score without Holly mode removes the heart. With rules from before version 4 the game still saves, just without the heart or time played.
 - **Sound:** music on or off and its volume, sound effects on or off and their volume. The **M** key also turns music on or off.
 - **Text:** the font (Pixel, Clear or Dyslexia friendly) and bigger text.
 - **Colours and motion:** colour blind modes (red-weak, green-weak or blue-weak), high contrast pillars and coins, and less motion with no flashing.

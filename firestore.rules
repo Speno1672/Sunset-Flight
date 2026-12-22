@@ -7,23 +7,28 @@ service cloud.firestore {
       allow read: if request.auth != null;
       // Players can only write their own entry, with sensible values.
       allow create: if request.auth != null && request.auth.uid == uid && validPlayer();
-      // Name can't change, best score and lifetime coins can't go down,
+      // Name can't change, best score, lifetime coins and time played can't go down,
       // and characters you've unlocked can't be lost.
       allow update: if request.auth != null && request.auth.uid == uid && validPlayer()
         && request.resource.data.name == resource.data.name
         && request.resource.data.best >= resource.data.best
         && request.resource.data.earned >= resource.data.earned
         && request.resource.data.get('mythicEarned', 0) >= resource.data.get('mythicEarned', 0)
+        && request.resource.data.get('played', 0) >= resource.data.get('played', 0)
         && request.resource.data.unlocked.hasAll(resource.data.unlocked);
       allow delete: if false;
 
       function validPlayer() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['name', 'nameLower', 'best', 'coins', 'earned', 'mythic', 'mythicEarned', 'unlocked', 'updated'])
+        return d.keys().hasOnly(['name', 'nameLower', 'best', 'bestHolly', 'played', 'coins', 'earned', 'mythic', 'mythicEarned', 'unlocked', 'updated'])
           && d.name is string && d.name.size() >= 3 && d.name.size() <= 15
           && d.nameLower == d.name.lower()
           && request.auth.token.email == d.nameLower + '@players.sunsetflight.example'
           && d.best is int && d.best >= 0 && d.best <= 100000
+          // true when the best score was set in Holly mode (a heart on the leaderboard)
+          && d.get('bestHolly', false) is bool
+          // seconds spent flying, for the Time played leaderboard
+          && d.get('played', 0) is int && d.get('played', 0) >= 0 && d.get('played', 0) <= 100000000
           && d.earned is int && d.earned >= 0 && d.earned <= 100000000
           && d.coins is int && d.coins >= 0 && d.coins <= d.earned
           // mythic coins (one every 1,000 points): only possible once your best is 1,000
