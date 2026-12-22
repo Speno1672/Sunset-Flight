@@ -432,6 +432,11 @@
   <div class="card settings-card">
     <h1 id="settingsTitle" tabindex="-1">Settings</h1>
 
+    <h2 class="set-h">Game</h2>
+    <div class="set-row"><span id="lblHolly">Holly mode</span><button id="swHolly" class="switch" role="switch" aria-checked="false" aria-labelledby="lblHolly" aria-describedby="hollyNote hollyLater">Off</button></div>
+    <p id="hollyNote" class="set-note">3 lives every run. Crash and you carry on from where you were, and nothing can hurt you for 5 seconds.</p>
+    <p id="hollyLater" class="set-note set-later" hidden>Changing this starts from your next run.</p>
+
     <h2 class="set-h">Sound</h2>
     <div class="set-row"><span id="lblMusic">Music</span><button id="swMusic" class="switch" role="switch" aria-checked="true" aria-labelledby="lblMusic">On</button></div>
     <label class="slider-row"><span>Music volume</span><input id="volMusic" type="range" min="0" max="100" step="5" value="100"><output id="volMusicOut">100%</output></label>
@@ -529,6 +534,7 @@
   @media (hover: none) { .ready small { display: none; } }
 </style>
 <p id="ready" class="ready" hidden>Tap to flap<small>or press Space</small></p>
+<p id="respawnMsg" class="ready" aria-live="assertive" hidden>Tap to carry on<small id="respawnLives">2 lives left</small></p>
 
 <!-- ===================== SCORE (while playing) ===================== -->
 <style>
@@ -552,6 +558,7 @@
   .coins.pop { animation: pop .2s ease-out; }
 </style>
 <p id="coins" class="coins" hidden><span class="sr-only">Coins: </span><i class="coin-icon"></i><span id="coinCount">0</span><span id="mythicHud" class="mythic-hud" hidden><span class="sr-only">, mythic coins: </span><i class="mythic-icon"></i><span id="mythicCount">0</span></span><span id="coinPlus" class="coin-plus" aria-hidden="true"></span></p>
+<p id="lives" class="lives" role="img" aria-label="3 lives left" hidden></p>
 
 <!-- ===================== PAUSE + COUNTDOWN ===================== -->
 <style>
@@ -594,6 +601,13 @@
   .mythic-hud { display: inline-flex; align-items: center; margin-left: 10px; padding-left: 10px; border-left: 3px solid rgba(255, 242, 216, .25); color: #e9d5ff; }
   .mythic-hud[hidden] { display: none; }
   .mythic-hud.pop { animation: pop .3s ease-out; }
+  /* Holly mode hearts, under the Pause button */
+  .lives { position: fixed; top: calc(70px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); margin: 0; display: flex; gap: 6px; pointer-events: none; }
+  .lives[hidden] { display: none; }
+  .lives svg { width: calc(26px * var(--ts, 1)); height: auto; filter: drop-shadow(2px 2px 0 var(--night)); }
+  .lives.pop { animation: pop .35s ease-out; }
+  .set-note { margin: -6px 0 8px; font-size: calc(14px * var(--ts, 1)); line-height: 1.35; color: var(--cream); opacity: .85; }
+  .set-later { color: var(--sun); opacity: 1; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .mythic-msg { top: 30%; font-size: clamp(32px, 7vw, 54px); color: #fff3b0;
                 text-shadow: 3px 0 0 #2a0e5c, -3px 0 0 #2a0e5c, 0 3px 0 #2a0e5c, 0 -3px 0 #2a0e5c, 3px 3px 0 #2a0e5c, 5px 5px 0 #2a0e5c, 0 0 22px rgba(168, 85, 247, .95); }
@@ -865,6 +879,20 @@ const MYTHIC_EVERY = 1000;
 let mythic = storedCount('sunsetFlight.mythic');                            // mythic coins you have
 let mythicEarned = Math.max(mythic, storedCount('sunsetFlight.mythicEarned'));   // collected in total
 let runMythic = 0;           // mythic coins picked up this run
+
+// ---------- Holly mode: 3 lives a run ----------
+// Crash with a life to spare and you carry on from where you were, and
+// nothing can hurt you for 5 seconds after you tap to carry on.
+const HOLLY_LIVES = 3;
+const SAFE_SECONDS = 5;
+let hollyMode = readSetting('holly', '0', isFlag) === '1';
+let runLives = 1;            // hearts this run started with (1 when Holly mode is off)
+let lives = 1;               // hearts left
+let safeLeft = 0;            // seconds left where nothing can hurt you
+let respawnT = 0;            // seconds since losing a life (taps are ignored for a moment)
+const HEART_SVG = (full) => '<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true">' +
+  `<path fill="${full ? '#ff4d6d' : 'rgba(27, 20, 48, .55)'}" stroke="${full ? 'none' : '#ffc2cc'}" stroke-width="${full ? 0 : 0.35}" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/>` +
+  (full ? '<path fill="#ffc2cc" d="M1 1h1v1H1z"/>' : '') + '</svg>';
 let bestRaised = false;      // a mythic coin already counted this run's score as your best
 const MYTHIC_SVG = '<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">' +
   '<path fill="#2a0e5c" d="M3 0h4v1h1v1h1v1h1v4H9v1H8v1H7v1H3V9H2V8H1V7H0V3h1V2h1V1h1z"/>' +
@@ -1381,6 +1409,12 @@ function resetPlayer() {
 }
 
 function flap() {
+  if (state === 'respawn') {          // lost a life: tap to carry on
+    if (respawnT < 0.5) return;       // a moment first, so a panicked tap doesn't skip it
+    state = 'flying';
+    respawnEl.hidden = true;
+    safeLeft = SAFE_SECONDS;
+  }
   if (state === 'ready') {
     state = 'flying';
     readyEl.hidden = true;
@@ -1400,6 +1434,7 @@ function updatePlayer(dt) {
   const floor = skyBottom - FEET;
   if (player.y < top) { player.y = top; if (player.vy < 0) player.vy = 0; }
   if (player.y >= floor) { player.y = floor; player.vy = 0; player.grounded = true; }
+  else player.grounded = false;
 
   if (state === 'dead') {
     // after a crash: tip nose-first towards the ground
@@ -2395,6 +2430,48 @@ function showSoundSettings() {
   vol('volMusic', musicVol); vol('volSfx', sfxVol);
 }
 
+// Hitting something: in Holly mode you lose a life if you have one to spare
+function crash(cause) {
+  if (lives > 1) loseLife();
+  else {
+    lives = 0;
+    showLives();
+    die(cause);
+  }
+}
+
+function loseLife() {
+  lives--;
+  showLives();
+  pop(livesEl);
+  flash = reduceMotion ? 0 : 0.45;
+  lifeSound();
+  // back where you were, in the middle of the gap you were heading for
+  const sx = scrollX;
+  const ahead = pillars
+    .filter(p => p.wx - sx + PILLAR_W / 2 + CAP_W / 2 > player.x - HIT_RADIUS)
+    .sort((a, b) => a.wx - b.wx)[0];
+  player.y = clamp(ahead ? ahead.gapY : skyBottom * 0.45, PLAYER_SIZE * 0.3, skyBottom - FEET - 1);
+  player.vy = 0;
+  player.angle = 0;
+  player.grounded = false;
+  clearTrail();
+  state = 'respawn';
+  respawnT = 0;
+  respawnLivesEl.textContent = lives + (lives === 1 ? ' life left' : ' lives left');
+  respawnEl.hidden = false;
+  pop(respawnEl);
+}
+
+// the hearts in the top left (only shown in Holly mode)
+function showLives() {
+  livesEl.hidden = runLives <= 1 || state === 'menu';
+  let html = '';
+  for (let i = 0; i < runLives; i++) html += HEART_SVG(i < lives);
+  livesEl.innerHTML = html;
+  livesEl.setAttribute('aria-label', lives + (lives === 1 ? ' life left' : ' lives left'));
+}
+
 function die(cause) {
   state = 'dead';
   deathCause = cause;
@@ -2415,7 +2492,7 @@ let shownCount = 0;
 // Everything needed to carry on a run later, as plain data
 function getRunData() {
   return {
-    character: selected, scrollX, pillars, score, runCoins, pillarCount, runMythic, bestRaised,
+    character: selected, scrollX, pillars, score, runCoins, pillarCount, runMythic, bestRaised, runLives, lives, safeLeft,
     playerWX: scrollX + player.x,     // where you are in the world (works on any screen size)
     player: { y: player.y, vy: player.vy, angle: player.angle }
   };
@@ -2428,6 +2505,10 @@ function clearSavedRun() {
 }
 
 function pauseGame() {
+  if (state === 'respawn') {          // paused before tapping to carry on: the 5 safe seconds wait for you
+    safeLeft = SAFE_SECONDS;
+    respawnEl.hidden = true;
+  }
   state = 'paused';
   pauseBtn.hidden = true;
   countdownEl.hidden = true;
@@ -2505,6 +2586,9 @@ function restoreRun(r) {
   runCoins = Math.max(0, Math.floor(finite(r.runCoins)));
   runMythic = Math.max(0, Math.floor(finite(r.runMythic)));
   bestRaised = r.bestRaised === true;
+  runLives = clamp(Math.floor(finite(r.runLives, 1)), 1, HOLLY_LIVES);    // runs saved before Holly mode have 1
+  lives = clamp(Math.floor(finite(r.lives, runLives)), 1, runLives);
+  safeLeft = clamp(finite(r.safeLeft), 0, SAFE_SECONDS);
   pillarCount = Math.max(0, Math.floor(finite(r.pillarCount)));
   setWorld(worldForScore(score));     // back into the world you paused in
   player.y = clamp(finite(r.player.y, skyBottom * 0.45), PLAYER_SIZE * 0.3, skyBottom - FEET - 1);
@@ -2525,11 +2609,40 @@ function restoreRun(r) {
   mythicCountEl.textContent = mythic;
   mythicHudEl.hidden = mythic === 0;
   mythicMsgEl.hidden = true;
+  respawnEl.hidden = true;
+  state = 'paused';
+  showLives();
   pauseGame();
   return true;
 }
 
 // short beep for each number of the countdown
+// Losing a life: a bump, then two notes going down (E and B, in key with the ding)
+function lifeSound() {
+  if (!audio || audio.state !== 'running' || !sfxOn) return;
+  try {
+    const t = audio.currentTime + 0.02;
+    const out = sfxOut();
+    const tone = (f1, f2, start, len, level, type) => {
+      const env = audio.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(level, start + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + len);
+      env.connect(out);
+      const osc = audio.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, start);
+      osc.frequency.exponentialRampToValueAtTime(f2, start + len);
+      osc.connect(env);
+      osc.start(start);
+      osc.stop(start + len + 0.05);
+    };
+    tone(220, 90, t, 0.22, 0.22, 'square');             // bump
+    tone(659.3, 640, t + 0.16, 0.2, 0.11, 'triangle');   // E5
+    tone(493.9, 480, t + 0.34, 0.35, 0.11, 'triangle');  // B4
+  } catch (e) { console.warn('Sound failed:', e); }
+}
+
 function blip() {
   if (!audio || audio.state !== 'running' || !sfxOn) return;
   try {
@@ -2569,6 +2682,8 @@ function showGameOver() {
   coinsEl.hidden = true;
   mythicHudEl.hidden = true;
   mythicMsgEl.hidden = true;
+  livesEl.hidden = true;
+  respawnEl.hidden = true;
   overEl.hidden = false;
   backBtn.hidden = true;
   toMenuBtn.focus({ preventScroll: true });
@@ -2581,6 +2696,11 @@ function drawPlayer(t) {
   const hover = state === 'ready' ? Math.sin(t / 320) * 3 : 0; // gentle bob while waiting
   const size = PLAYER_SIZE * SCALE;
   screen.save();
+  // Holly mode: see-through and flashing while nothing can hurt you (faster for the last 1.5 seconds)
+  if (state === 'respawn' || (safeLeft > 0 && state !== 'dead')) {
+    const fast = state !== 'respawn' && safeLeft < 1.5;
+    screen.globalAlpha = reduceMotion ? 0.55 : 0.3 + 0.55 * (0.5 + 0.5 * Math.cos(t / (fast ? 55 : 110)));
+  }
   screen.translate(Math.round(player.x * SCALE), Math.round((player.y + hover) * SCALE));
   screen.rotate(player.angle * Math.PI / 180);
   if (loaded) {
@@ -2923,7 +3043,7 @@ function buildScene() {
     const { minY, maxY } = gapLimits();
     for (const p of pillars) p.gapY = clamp(p.gapY, minY, maxY);
   }
-  if (state === 'flying' || state === 'countdown') pauseGame();   // e.g. phone turned mid-run
+  if (state === 'flying' || state === 'countdown' || state === 'respawn') pauseGame();   // e.g. phone turned mid-run
 }
 
 // ---------- Each frame: update, then draw ----------
@@ -2934,7 +3054,7 @@ function update(dtMs) {
   if (state === 'countdown') { updateCountdown(dt); return; }
   if (state === 'paused') return;
 
-  const moving = state !== 'dead' && !(state === 'menu' && reduceMotion);   // the world stops on a crash
+  const moving = state !== 'dead' && state !== 'respawn' && !(state === 'menu' && reduceMotion);   // the world stops on a crash
   if (moving) scrollX += SCROLL_SPEED * dt;
 
   for (const c of clouds) {
@@ -2945,9 +3065,17 @@ function update(dtMs) {
 
   if (state === 'flying') {
     updatePlayer(dt);
-    if (player.grounded) die('ground');
-    else if (hitsPillar()) die('pillar');
+    if (safeLeft > 0) {               // Holly mode, just after losing a life: nothing can hurt you
+      safeLeft = Math.max(0, safeLeft - dt);
+      // time's up but you're inside a pillar: stay safe until you're out of it
+      if (safeLeft === 0 && !player.grounded && hitsPillar()) safeLeft = 0.05;
+    }
+    if (safeLeft > 0) checkScore();
+    else if (player.grounded) crash('ground');
+    else if (hitsPillar()) crash('pillar');
     else checkScore();
+  } else if (state === 'respawn') {
+    respawnT += dt;
   } else if (state === 'dead') {
     updatePlayer(dt);                 // keeps falling until it lands
     deadTime += dt;
@@ -3046,6 +3174,9 @@ const preview = document.getElementById('preview');
 const nameEl  = document.getElementById('name');
 const backBtn = document.getElementById('back');
 const readyEl = document.getElementById('ready');
+const respawnEl = document.getElementById('respawnMsg');
+const respawnLivesEl = document.getElementById('respawnLives');
+const livesEl = document.getElementById('lives');
 const overEl     = document.getElementById('over');
 const overSprite = document.getElementById('overSprite');
 const overText   = document.getElementById('overText');
@@ -3356,6 +3487,10 @@ function startGame() {
   mythicCountEl.textContent = mythic;
   mythicHudEl.hidden = mythic === 0;   // shown next to your coins once you have a mythic coin
   mythicMsgEl.hidden = true;
+  runLives = hollyMode ? HOLLY_LIVES : 1;   // Holly mode: 3 lives this run
+  lives = runLives;
+  safeLeft = 0;
+  respawnEl.hidden = true;
   menu.hidden = true;
   overEl.hidden = true;
   pauseEl.hidden = true;
@@ -3363,6 +3498,7 @@ function startGame() {
   pauseBtn.hidden = true;
   backBtn.hidden = false;
   readyEl.hidden = false;
+  showLives();
   clearSavedRun();
   if (document.activeElement) document.activeElement.blur();
 }
@@ -3383,6 +3519,9 @@ function showMenu() {
   coinsEl.hidden = true;
   mythicHudEl.hidden = true;
   mythicMsgEl.hidden = true;
+  livesEl.hidden = true;
+  respawnEl.hidden = true;
+  safeLeft = 0;
   showMenuBest();
   const tile = tiles.find(t => Number(t.dataset.i) === selected);
   if (tile) tile.focus();
@@ -3417,6 +3556,16 @@ document.getElementById('quit').addEventListener('click', quitRun);
 // NEW badge on the menu until they've opened What's new on that device.
 // Each change is either a line of text, or a group: { heading, items: [...] }.
 const UPDATES = [
+  {
+    version: 4, date: '21 December 2026', title: 'Holly mode',
+    changes: [
+      'New Holly mode, in Settings under Game. Turn it on and every run gets 3 lives.',
+      'Crash and you only lose a life. You carry on from where you were, with your score, coins and world all kept.',
+      'Tap to carry on, and nothing can hurt you for the next 5 seconds. Your character flashes to show it, and flashes faster just before the time runs out.',
+      'Your hearts show in the top left, under the Pause button. Lose all 3 and the run ends as normal.',
+      'If you switch Holly mode on or off in the middle of a run, it starts from your next run.'
+    ]
+  },
   {
     version: 3, date: '20 December 2026', title: 'The road to 1,000',
     changes: [
@@ -3648,6 +3797,9 @@ function showSettings() {
   sw('swBig', bigText);
   sw('swContrast', highContrast);
   sw('swCalm', reduceMotion);
+  sw('swHolly', hollyMode);
+  // opened from the pause menu: a change waits for the next run
+  document.getElementById('hollyLater').hidden = !(state === 'paused' || state === 'countdown');
   document.getElementById('colourSel').value = colourMode;
 }
 // text settings are classes on the page (see the styles at the top)
@@ -3704,6 +3856,7 @@ for (const b of fontButtons) b.addEventListener('click', () => {
 document.getElementById('swBig').addEventListener('click', () => { bigText = !bigText; saveSetting('bigText', bigText ? 1 : 0); applyText(); showSettings(); });
 document.getElementById('colourSel').addEventListener('change', e => setColourMode(e.target.value));
 document.getElementById('swContrast').addEventListener('click', () => { highContrast = !highContrast; saveSetting('contrast', highContrast ? 1 : 0); showSettings(); });
+document.getElementById('swHolly').addEventListener('click', () => { hollyMode = !hollyMode; saveSetting('holly', hollyMode ? 1 : 0); showSettings(); });
 document.getElementById('swCalm').addEventListener('click', () => { reduceMotion = !reduceMotion; saveSetting('calm', reduceMotion ? 1 : 0); applyText(); showSettings(); });
 applyText();
 prepareArt();
@@ -3711,14 +3864,14 @@ showSoundSettings();
 
 // Pause by itself if you switch tab, app or window mid-run
 function autoPause() {
-  if (state === 'flying' || state === 'countdown') pauseGame();
+  if (state === 'flying' || state === 'countdown' || state === 'respawn') pauseGame();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 window.addEventListener('blur', autoPause);
 
 // ---------- Controls: tap / click / Space to flap ----------
 canvas.addEventListener('pointerdown', e => {
-  if (state !== 'ready' && state !== 'flying') return;   // no flapping while paused or counting down
+  if (state !== 'ready' && state !== 'flying' && state !== 'respawn') return;   // no flapping while paused or counting down
   e.preventDefault();
   unlockAudio();
   flap();
@@ -3764,7 +3917,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Space') e.preventDefault();
     return;
   }
-  if (state === 'flying' && pauseKey) { pauseGame(); return; }
+  if ((state === 'flying' || state === 'respawn') && pauseKey) { pauseGame(); return; }
   if (state === 'ready' && e.key === 'Escape') { showMenu(); return; }
   if (state === 'dead') {
     // on the game over screen, Enter, Space or Esc goes back to the menu
@@ -4342,7 +4495,7 @@ fsBtn.addEventListener('click', () => {
 window.claude?.hot?.snapshot?.(() => ({
   screen: state === 'menu' ? 'menu' : 'game',
   character: selected,
-  run: (state === 'flying' || state === 'paused' || state === 'countdown') ? getRunData() : null
+  run: (state === 'flying' || state === 'paused' || state === 'countdown' || state === 'respawn') ? getRunData() : null
 }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

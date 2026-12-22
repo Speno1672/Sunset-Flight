@@ -52,7 +52,7 @@ Good to know about accounts:
 
 1. Upload the changed files to the repository with the **same names in the same folders**. GitHub replaces the old ones.
 2. Open `sw.js` on GitHub, click the pencil to edit it, and change the version on the line
-   `const VERSION = 'sunset-flight-v3';` to `v4` (then `v5` the next time, and so on). Commit the change.
+   `const VERSION = 'sunset-flight-v4';` to `v5` (then `v6` the next time, and so on). Commit the change.
    This tells every phone and PC to throw away its saved copy and fetch the new files.
 3. Installed copies pick up the update the next time they are opened with the internet on. It can take two opens.
 
@@ -72,6 +72,7 @@ The **Secret** set has four wolves (Eclipse, Blood Moon, Stormfang and Void Rege
 
 The cog at the top right of the menu and of the pause screen opens **Settings**. Everything there is remembered on each device.
 
+- **Game:** **Holly mode** gives every run 3 lives (`HOLLY_LIVES`). A crash costs a life and you carry on from where you were; after you tap to carry on, nothing can hurt you for 5 seconds (`SAFE_SECONDS`). Switching it mid-run starts from the next run.
 - **Sound:** music on or off and its volume, sound effects on or off and their volume. The **M** key also turns music on or off.
 - **Text:** the font (Pixel, Clear or Dyslexia friendly) and bigger text.
 - **Colours and motion:** colour blind modes (red-weak, green-weak or blue-weak), high contrast pillars and coins, and less motion with no flashing.

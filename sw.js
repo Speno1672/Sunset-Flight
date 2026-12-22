@@ -2,7 +2,7 @@
 //
 // IMPORTANT: when you upload changed files to GitHub, change VERSION below
 // (e.g. 'sunset-flight-v2') so every phone and PC throws away its old copy.
-const VERSION = 'sunset-flight-v3';
+const VERSION = 'sunset-flight-v4';
 
 // every file the game needs, saved when the game is first opened.
 // Only the first two worlds are here: the others are saved as you reach them
